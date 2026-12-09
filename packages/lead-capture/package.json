@@ -1,0 +1,16 @@
+{
+  "name": "@geckoai/lead-capture",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Drop-in website lead capture + attribution for GeckoAI CRM",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "vite build && node scripts/copy-to-crm.mjs",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "geckoai-crm",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/crm",
+    "build": "npm run build -w packages/lead-capture && npm run build -w apps/crm",
+    "lint": "npm run lint -w apps/crm && npm run lint -w packages/lead-capture",
+    "typecheck": "npm run typecheck -w apps/crm && npm run typecheck -w packages/lead-capture && tsc -p supabase/functions/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:db": "supabase test db",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > apps/crm/src/lib/database.types.ts",
+    "create-owner": "node scripts/create-owner.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
