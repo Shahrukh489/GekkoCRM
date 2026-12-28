@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { DebouncedInput, Field, NativeSelect } from '@/components/common/form';
 import { useAuth } from '@/hooks/use-auth';
 import { useSetting, useStages, useTeam } from '@/hooks/use-data';
+import { phoneSearchFilter } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
 import { centsToInput, fullName, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
 import type { Deal } from '@/lib/types';
@@ -23,8 +24,8 @@ function EntityPicker({ value, onChange }: { value: Link; onChange: (v: Link) =>
     queryFn: async () => {
       const [leads, customers] = await Promise.all([
         supabase.from('leads').select('id,first_name,last_name,business_name,email').is('merged_into_id', null).is('deleted_at', null)
-          .or(`first_name.ilike.*${t}*,last_name.ilike.*${t}*,email.ilike.*${t}*,business_name.ilike.*${t}*`).limit(5),
-        supabase.from('customers').select('id,name,email').is('deleted_at', null).or(`name.ilike.*${t}*,email.ilike.*${t}*`).limit(5),
+          .or(`first_name.ilike.*${t}*,last_name.ilike.*${t}*,email.ilike.*${t}*,business_name.ilike.*${t}*${phoneSearchFilter(term)}`).limit(5),
+        supabase.from('customers').select('id,name,email').is('deleted_at', null).or(`name.ilike.*${t}*,email.ilike.*${t}*${phoneSearchFilter(term)}`).limit(5),
       ]);
       return [
         ...unwrap(customers).map((c) => ({ kind: 'customer' as const, id: c.id, label: c.name, sub: c.email })),

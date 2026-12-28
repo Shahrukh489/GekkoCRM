@@ -26,11 +26,21 @@ describe('validateLeadSubmission', () => {
     expect(r).toMatchObject({ ok: false, kind: 'invalid' });
   });
 
-  it('rejects malformed email and phone', () => {
+  it('parses the phone number, using the country chosen on the form', () => {
+    const r = validateLeadSubmission({ phone: '09303421128', phone_country: 'IR' }, { now });
+    expect(r.ok && r.data).toMatchObject({ phone: '09303421128', phone_e164: '+989303421128', phone_country: 'IR' });
+  });
+
+  it.each(['12', '09303421128', 'call me', '5'.repeat(300)])('saves and flags a bad phone instead of rejecting: %s', (phone) => {
+    const r = validateLeadSubmission({ phone }, { now });
+    expect(r.ok && r.data).toMatchObject({ phone: phone.slice(0, 200), phone_e164: null });
+  });
+
+  it('rejects a malformed email', () => {
     const r = validateLeadSubmission({ email: 'nope', phone: '12' }, { now });
     expect(r.ok).toBe(false);
     if (r.ok || r.kind !== 'invalid') throw new Error('expected invalid');
-    expect(Object.keys(r.errors).sort()).toEqual(['email', 'phone']);
+    expect(Object.keys(r.errors).sort()).toEqual(['email']);
   });
 
   it('flags the honeypot as spam', () => {

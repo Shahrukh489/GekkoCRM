@@ -82,6 +82,7 @@ Useful local URLs: Studio at http://127.0.0.1:54323 and Mailpit (captures all em
 | `npm test` | Vitest unit tests (validation, money/time zones, CSV, pipeline math, lead-capture script) |
 | `npm run test:db` | pgTAP database tests (needs the local stack) |
 | `npm run db:reset` | re-apply migrations and the dev seed locally |
+| `npm run phones:convert` | preview converting saved phone numbers to E.164; changes nothing unless run with `--apply --backup=<file>` |
 | `npm run db:types` | regenerate `apps/crm/src/lib/database.types.ts` after schema changes |
 
 Try a website submission locally:

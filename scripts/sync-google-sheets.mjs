@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { buildLeadEmail, sendAdminEmail } from '../supabase/functions/_shared/lead-email.ts';
+import { formatPhone } from '../supabase/functions/_shared/phone.ts';
 import { parseSheet, SHEETS } from './lib/sheet-leads.mjs';
 
 const fromRoot = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -55,7 +56,7 @@ export async function syncSheet({ kind, values, since, crm, dryRun = false, noti
   const count = { created: 0, updated: 0, replayed: 0, failed: 0 };
   for (const { row, payload } of dryRun ? [] : fresh) {
     try {
-      const saved = await crm.ingest(payload);
+      const saved = await crm.ingest({ ...payload, phone_display: formatPhone(payload) });
       count[saved.status]++;
       if (saved.status !== 'replayed') await notify(saved, payload).catch((e) => log(`${kind} row ${row}: saved, but the email failed (${String(e.message).slice(0, 10)})`));
     } catch (e) {
@@ -77,7 +78,7 @@ async function main() {
 
   const mail = readEnv('supabase/functions/.env');
   const notify = (saved, p) => sendAdminEmail(
-    buildLeadEmail({ kind: saved.status, lead_id: saved.lead_id, name: saved.name, email: saved.email, phone: p.phone, business_name: p.business_name, service: p.requested_service, source: p.source, message: p.message }, mail.CRM_URL),
+    buildLeadEmail({ kind: saved.status, lead_id: saved.lead_id, name: saved.name, email: saved.email, phone: p.phone, phone_e164: p.phone_e164, phone_country: p.phone_country, phone_ext: p.phone_ext, business_name: p.business_name, service: p.requested_service, source: p.source, message: p.message }, mail.CRM_URL),
     { apiKey: mail.RESEND_API_KEY, from: mail.RESEND_FROM_EMAIL, to: mail.ADMIN_NOTIFICATION_EMAIL },
   );
   const crm = crmClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney, isoToLocalInput, localInputToIso, parseMoneyToCents, percentChange } from './format';
 import { resolveRange } from './date-ranges';
-import { mapHeader, parseLeadCsv, sanitizeCell, toCsv } from './csv';
+import { importedPhone, mapHeader, parseLeadCsv, sanitizeCell, toCsv } from './csv';
 import { dealContractValue, positionBetween, weightedValue } from './pipeline';
 import { upsellReasons } from './upsell';
 
@@ -59,6 +59,14 @@ describe('csv', () => {
     expect(unmapped).toEqual(['Favorite color']);
     expect(rows[0].values).toEqual({ first_name: 'Ana', email: 'ana@x.com', business_name: 'Acme', tags: ['vip', 'q1'] });
     expect(rows[1].error).toBe('Invalid email');
+  });
+});
+
+describe('imported phones', () => {
+  it('uses the row country, and flags rather than rejects', () => {
+    const { rows } = parseLeadCsv('Phone number,Country\n020 7946 0958,United Kingdom\n832-757-2651 x204,\n09303421128,\n');
+    expect(rows.map((r) => r.error)).toEqual([undefined, undefined, undefined]);
+    expect(rows.map((r) => importedPhone(r.values).phone_e164)).toEqual(['+442079460958', '+18327572651', null]);
   });
 });
 

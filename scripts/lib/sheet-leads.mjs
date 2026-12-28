@@ -1,4 +1,5 @@
 // Turns Google Sheet rows into payloads for the ingest_lead_submission database function.
+import { normalizePhone } from '../../supabase/functions/_shared/phone.ts';
 import { normalizeUrl } from '../../supabase/functions/_shared/lead-validation.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -13,12 +14,12 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 function contact({ name, email, phone, business }) {
   const [first, ...rest] = (clean(name) ?? '').split(/\s+/);
   const mail = clean(email, 254)?.toLowerCase();
-  const tel = clean(phone, 60)?.replace(/^p:/, '').slice(0, 40);
+  const tel = clean(phone)?.replace(/^p:/, '');
   return {
     first_name: first || null,
     last_name: rest.join(' ') || null,
     email: mail && EMAIL_RE.test(mail) ? mail : null,
-    phone: tel && tel.replace(/\D/g, '').length >= 7 ? tel : null,
+    ...normalizePhone(tel), // an unusable number is kept and flagged in the CRM
     business_name: clean(business),
   };
 }
@@ -114,7 +115,7 @@ export function parseSheet(kind, values, since) {
     if (Number.isNaN(time)) return problems.push({ row, reason: 'unreadable date' });
     if (time < since.getTime()) return older++;
     const payload = def.map(r);
-    if (!payload.email && !payload.phone) return problems.push({ row, reason: 'no valid email or phone' });
+    if (!payload.email && !payload.phone) return problems.push({ row, reason: 'no email or phone' });
     leads.push({ row, payload: { ...payload, idempotency_key: `sheet-${kind}-${id}` } });
   });
   return { leads, problems, older };

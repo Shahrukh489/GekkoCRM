@@ -9,6 +9,9 @@ describe('buildLeadEmail', () => {
     expect(m.subject).toBe('New lead: Jane Doe');
     expect(m.html).toContain('jane@example.com');
     expect(m.html).not.toContain('Phone');
+    const phone = (p: string) => buildLeadEmail({ kind: 'created', lead_id: 'L1', name: 'Jane', phone: p }).html;
+    expect(phone('8327572651')).toContain('<a href="tel:+18327572651" style="white-space:nowrap">(832) 757-2651</a>');
+    expect(phone('<b>12')).toContain('&lt;b&gt;12 (check number)');
     expect(m.html).toContain('href="https://crm.example.com/leads/L1"');
   });
 

@@ -37,6 +37,9 @@ tokens.
 - `data-gecko-form`: one of `contact`, `demo`, `consultation`, `quote`, `service`, `landing`, `booking`. The demo, consultation, quote and booking forms score higher.
 - Field names are matched loosely: `name` / `first_name` + `last_name`, `email`, `phone`, `company` / `business_name`,
   `website`, `industry`, `service` / `requested_service`, `budget`, `message`.
+- Phone numbers: add an optional `phone_country` field (2-letter code or country name) if visitors choose a country, and
+  `phone_ext` for an extension. Numbers without either are read as U.S. numbers unless they start with `+`. A number that
+  cannot be confirmed never blocks the lead: it is saved as typed and marked "Check number" in the CRM.
 - Consent checkboxes: `consent_marketing`, `consent_sms`, `consent_phone`, `consent_terms`, `consent_ads`.
   Checked and unchecked states are both recorded with a timestamp.
 - Optional: `data-gecko-success-redirect="/thank-you"` and `data-gecko-success-message="…"`.

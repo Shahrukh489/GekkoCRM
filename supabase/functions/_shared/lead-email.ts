@@ -1,4 +1,5 @@
-// New-lead admin emails (Resend). Runtime-neutral (Deno + Node) with no imports, so it can be unit-tested.
+// New-lead admin emails (Resend). Runtime-neutral (Deno + Node) so it can be unit-tested.
+import { phoneView, type PhoneRecord } from './phone.ts';
 
 export interface EmailConfig {
   apiKey?: string;
@@ -7,12 +8,11 @@ export interface EmailConfig {
   crmUrl?: string;
 }
 
-export interface LeadEmail {
+export interface LeadEmail extends PhoneRecord {
   kind: 'created' | 'updated';
   lead_id: string;
   name: string;
   email?: string | null;
-  phone?: string | null;
   business_name?: string | null;
   service?: string | null;
   source?: string | null;
@@ -33,12 +33,16 @@ const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 150);
 
 export function buildLeadEmail(lead: LeadEmail, crmUrl?: string): EmailContent {
   const title = `${lead.kind === 'created' ? 'New lead' : 'Returning lead'}: ${oneLine(lead.name) || 'Unnamed'}`;
+  const phone = phoneView(lead);
+  const phoneHtml = phone && (phone.href
+    ? `<a href="${escapeHtml(phone.href)}" style="white-space:nowrap">${escapeHtml(phone.text)}</a>`
+    : `${escapeHtml(phone.text)} (check number)`);
   const details = ([
-    ['Email', lead.email], ['Phone', lead.phone], ['Business', lead.business_name],
+    ['Email', lead.email], ['Phone', phoneHtml], ['Business', lead.business_name],
     ['Service', lead.service], ['Source', lead.source],
   ] as const)
     .filter(([, v]) => v)
-    .map(([label, v]) => `<strong>${label}:</strong> ${escapeHtml(v!)}`)
+    .map(([label, v]) => `<strong>${label}:</strong> ${label === 'Phone' ? v : escapeHtml(v!)}`)
     .join('<br/>');
   return {
     subject: title,

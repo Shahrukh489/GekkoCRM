@@ -6,6 +6,8 @@ import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
+import { Phone } from '@/components/common/phone';
+import { phoneSearchDigits } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
 import { NAV } from './nav';
 
@@ -85,8 +87,10 @@ export function GlobalSearch() {
                 {g.rows.map((r) => (
                   <CommandItem key={r.id} value={`${r.kind}-${r.id}`} onSelect={() => go(K.href(r.id))}>
                     <K.icon className="size-4" />
-                    <span className="truncate">{r.title}</span>
-                    <span className="ml-auto truncate text-xs text-muted-foreground">{r.subtitle}</span>
+                    <span className="truncate">{r.phone && r.title === r.phone ? <Phone record={r} link={false} /> : r.title}</span>
+                    <span className="ml-auto truncate text-xs text-muted-foreground">
+                      {r.phone && r.title !== r.phone && phoneSearchDigits(term) && <><Phone record={r} link={false} /> · </>}{r.subtitle}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

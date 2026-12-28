@@ -15,11 +15,15 @@
     "db:types": "supabase gen types typescript --local > apps/crm/src/lib/database.types.ts",
     "create-owner": "node scripts/create-owner.mjs",
     "sync:sheets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sync-google-sheets.mjs",
+    "phones:convert": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/convert-phones.mjs",
     "test:email": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/send-test-email.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.19"
   }
 }
