@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/common/form';
+import { LogoIcon } from '@/components/common/logo';
 import { useAuth } from '@/hooks/use-auth';
 import { supabase, supabaseConfigured } from '@/lib/supabase';
 
@@ -12,7 +13,7 @@ function AuthCard({ title, subtitle, children }: { title: string; subtitle?: str
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 px-4">
       <div className="w-full max-w-sm rounded-2xl border bg-card p-8 shadow-sm">
-        <img src="/favicon.svg" alt="GeckoAI" className="mb-6 size-9" />
+        <LogoIcon className="mb-6 size-9" />
         <h1 className="text-lg font-semibold">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
         <div className="mt-6">{children}</div>
@@ -74,7 +75,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthCard title={mode === 'login' ? 'Sign in to GeckoAI CRM' : 'Reset your password'}
+    <AuthCard title={mode === 'login' ? 'Sign in to GekkoAI CRM' : 'Reset your password'}
       subtitle={mode === 'login' ? 'Access is by invitation only.' : 'We will email you a secure link.'}>
       {!supabaseConfigured && (
         <p role="alert" className="mb-4 flex gap-2 rounded-md bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">

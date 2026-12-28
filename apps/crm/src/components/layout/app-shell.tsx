@@ -8,6 +8,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Logo } from '@/components/common/logo';
 import { useAuth } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { initials } from '@/lib/format';
@@ -15,15 +16,6 @@ import { cn } from '@/lib/utils';
 import { NAV } from './nav';
 import { GlobalSearch } from './global-search';
 import { NotificationCenter } from './notification-center';
-
-function Logo({ collapsed }: { collapsed?: boolean }) {
-  return (
-    <div className="flex items-center gap-2 px-1">
-      <img src="/favicon.svg" alt="" className="size-7" />
-      {!collapsed && <span className="font-semibold tracking-tight">GeckoAI <span className="text-muted-foreground">CRM</span></span>}
-    </div>
-  );
-}
 
 function SidebarNav({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   return (
