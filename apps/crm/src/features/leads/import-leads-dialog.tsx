@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/use-auth';
+import { notifyLeadsAdded } from '@/lib/notify';
 import { supabase } from '@/lib/supabase';
 import { LEAD_IMPORT_FIELDS, parseLeadCsv, type ParsedLeadRow } from '@/lib/csv';
 import type { Insert } from '@/lib/types';
@@ -61,6 +62,7 @@ export function ImportLeadsDialog({ trigger }: { trigger: ReactNode }) {
       else inserted += count ?? 0;
     }
     setBusy(false);
+    if (inserted) void notifyLeadsAdded({ imported: inserted });
     qc.invalidateQueries({ queryKey: ['leads'] });
     if (failures.length) toast.error(`Imported ${inserted}. ${failures.length} batch(es) failed: ${failures[0]}`);
     else toast.success(`Imported ${inserted} lead${inserted === 1 ? '' : 's'}`);

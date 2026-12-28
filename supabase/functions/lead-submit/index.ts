@@ -1,8 +1,9 @@
 // Public website lead submission endpoint.
 // POST /functions/v1/lead-submit  (JSON)  — no user JWT; protected by origin allow-list,
 // body size limit, honeypot/timing spam checks, per-IP + global rate limits and idempotency keys.
-import { validateLeadSubmission, isOriginAllowed } from '../_shared/lead-validation.ts';
-import { clientIp, corsHeaders, escapeHtml, json, sha256Hex } from '../_shared/http.ts';
+import { validateLeadSubmission, isOriginAllowed, type NormalizedLead } from '../_shared/lead-validation.ts';
+import { clientIp, corsHeaders, json, sha256Hex } from '../_shared/http.ts';
+import { buildLeadEmail, sendAdminEmail } from '../_shared/lead-email.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
   const out = data as { status: string; submission_id: string; name: string; email: string | null; lead_id: string };
 
   if (out.status !== 'replayed') {
-    const task = notifyAdminByEmail(out, result.data.requested_service, result.data.message).catch((e) =>
+    const task = notifyAdminByEmail(out, result.data).catch((e) =>
       console.error('admin email failed', e),
     );
     // Keep the response fast; finish the email in the background when supported.
@@ -83,26 +84,22 @@ Deno.serve(async (req) => {
   return json({ ok: true, recorded: true, submission_id: out.submission_id, replayed: out.status === 'replayed' }, 200, cors);
 });
 
-async function notifyAdminByEmail(
-  lead: { status: string; name: string; email: string | null; lead_id: string },
-  service: string | null,
-  message: string | null,
-) {
-  const apiKey = Deno.env.get('RESEND_API_KEY');
-  const to = Deno.env.get('ADMIN_NOTIFICATION_EMAIL');
-  const from = Deno.env.get('RESEND_FROM_EMAIL');
-  if (!apiKey || !to || !from) return; // email notifications not configured; in-app notification already created
-  const crmUrl = Deno.env.get('CRM_URL') ?? 'http://localhost:5173';
-  const html = `
-    <h2>${lead.status === 'created' ? 'New lead' : 'Returning lead'}: ${escapeHtml(lead.name)}</h2>
-    <p><strong>Email:</strong> ${escapeHtml(lead.email ?? '—')}<br/>
-       <strong>Service:</strong> ${escapeHtml(service ?? '—')}</p>
-    ${message ? `<p>${escapeHtml(message).replace(/\n/g, '<br/>')}</p>` : ''}
-    <p><a href="${crmUrl}/leads/${lead.lead_id}">Open in CRM</a></p>`;
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject: `New lead: ${lead.name}`, html }),
+async function notifyAdminByEmail(lead: { status: string; name: string; email: string | null; lead_id: string }, data: NormalizedLead) {
+  const crmUrl = Deno.env.get('CRM_URL');
+  // Returns without sending when Resend is not configured; the in-app notification already exists.
+  await sendAdminEmail(buildLeadEmail({
+    kind: lead.status === 'created' ? 'created' : 'updated',
+    lead_id: lead.lead_id,
+    name: lead.name,
+    email: lead.email,
+    phone: data.phone,
+    business_name: data.business_name,
+    service: data.requested_service,
+    source: data.source,
+    message: data.message,
+  }, crmUrl), {
+    apiKey: Deno.env.get('RESEND_API_KEY'),
+    from: Deno.env.get('RESEND_FROM_EMAIL'),
+    to: Deno.env.get('ADMIN_NOTIFICATION_EMAIL'),
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
 }

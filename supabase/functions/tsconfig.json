@@ -1,5 +1,5 @@
 {
   "//": "Node-side type check of runtime-neutral shared modules. Deno-specific files are checked by the edge runtime.",
   "compilerOptions": { "target": "ES2022", "lib": ["ES2022", "DOM"], "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "skipLibCheck": true, "types": [] },
-  "files": ["_shared/lead-validation.ts"]
+  "files": ["_shared/lead-validation.ts", "_shared/lead-email.ts"]
 }

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Field, NativeSelect } from '@/components/common/form';
 import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
+import { notifyLeadsAdded } from '@/lib/notify';
 import { supabase, unwrap } from '@/lib/supabase';
 import { LEAD_SOURCES, LEAD_STATUSES, TEMPERATURES } from '@/lib/constants';
 import { centsToInput, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
@@ -95,7 +96,10 @@ export function LeadFormDialog({ lead, trigger, open, onOpenChange }: {
       qc.invalidateQueries({ queryKey: ['leads'] });
       qc.invalidateQueries({ queryKey: ['lead', id] });
       setOpen(false);
-      if (!lead) navigate(`/leads/${id}`);
+      if (!lead) {
+        void notifyLeadsAdded({ lead_id: id });
+        navigate(`/leads/${id}`);
+      }
     },
     onError: (e) => {
       const msg = e.message.includes('leads_email_live_uniq')

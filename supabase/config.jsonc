@@ -468,7 +468,8 @@
   "functions": {
     // Public endpoint: authenticates with its own spam/rate-limit/origin checks, not a user JWT.
     "lead-submit": { "verify_jwt": false },
-    "admin-invite": { "verify_jwt": true }
+    "admin-invite": { "verify_jwt": true },
+    "lead-notify": { "verify_jwt": true }
   },
 
   "analytics": {

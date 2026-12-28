@@ -32,10 +32,6 @@ export function clientIp(req: Request): string {
   );
 }
 
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
-
 export function env(name: string, fallback?: string): string {
   const v = Deno.env.get(name) ?? fallback;
   if (v === undefined) throw new Error(`Missing required environment variable ${name}`);

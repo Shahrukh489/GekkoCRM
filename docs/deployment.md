@@ -21,6 +21,7 @@
    npx supabase secrets set RESEND_API_KEY=... RESEND_FROM_EMAIL="CRM <crm@<domain>>" ADMIN_NOTIFICATION_EMAIL=you@<domain>
    npx supabase functions deploy lead-submit --no-verify-jwt
    npx supabase functions deploy admin-invite
+   npx supabase functions deploy lead-notify
    ```
 6. Create the owner (works only while the project has no users):
    ```bash
