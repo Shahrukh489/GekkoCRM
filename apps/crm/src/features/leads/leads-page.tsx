@@ -18,6 +18,7 @@ import { supabase, unwrap } from '@/lib/supabase';
 import { LEAD_SOURCES, LEAD_STATUSES, TEMPERATURES, labelFor } from '@/lib/constants';
 import { formatDate, formatMoney, fullName, relativeTime } from '@/lib/format';
 import { downloadCsv, toCsv } from '@/lib/csv';
+import { formatPhone, phoneSearchFilter } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type { Lead, Update } from '@/lib/types';
 import { LeadFormDialog } from './lead-form-dialog';
@@ -88,7 +89,7 @@ export function LeadsPage() {
     let q = supabase.from('leads').select(select, count ? { count: 'exact' } : undefined).is('merged_into_id', null);
     q = filters.archived ? q.not('deleted_at', 'is', null) : q.is('deleted_at', null);
     const term = safeTerm(filters.q);
-    if (term) q = q.or(`first_name.ilike.*${term}*,last_name.ilike.*${term}*,email.ilike.*${term}*,business_name.ilike.*${term}*,phone.ilike.*${term}*`);
+    if (term) q = q.or(`first_name.ilike.*${term}*,last_name.ilike.*${term}*,email.ilike.*${term}*,business_name.ilike.*${term}*,phone.ilike.*${term}*${phoneSearchFilter(filters.q)}`);
     if (filters.status) q = q.eq('status', filters.status);
     if (filters.temperature) q = q.eq('temperature', filters.temperature);
     if (filters.source) q = q.eq('source', filters.source);
@@ -142,7 +143,7 @@ export function LeadsPage() {
       if (res.error) return toast.error(res.error.message);
       data = (res.data ?? []) as unknown as Lead[];
     }
-    downloadCsv(`leads-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(data as unknown as Record<string, unknown>[], EXPORT_COLUMNS as { key: string; header: string }[]));
+    downloadCsv(`leads-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(data.map((l) => ({ ...l, phone: formatPhone(l) })) as unknown as Record<string, unknown>[], EXPORT_COLUMNS as { key: string; header: string }[]));
     toast.success(`Exported ${data.length} leads`);
   }
 

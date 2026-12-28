@@ -49,11 +49,11 @@ begin
 
   -- Leads spread over the last 60 days
   for i in 1..20 loop
-    insert into public.leads (first_name, last_name, email, phone, business_name, website, requested_service,
+    insert into public.leads (first_name, last_name, email, phone, phone_e164, phone_country, business_name, website, requested_service,
                               budget_range, estimated_value_cents, message, source, last_form_type, status,
                               owner_id, created_at, last_inbound_at, tags, created_by)
     values (v_first[i], v_last[i], lower(v_first[i] || '.' || v_last[i] || '@example.com'),
-            '(555) 01' || lpad(i::text, 2, '0') || '-' || lpad((i * 37 % 10000)::text, 4, '0'),
+            '212-555-01' || lpad(i::text, 2, '0'), '+121255501' || lpad(i::text, 2, '0'), 'US',
             v_biz[i], case when i % 3 = 0 then null else 'https://' || lower(replace(v_biz[i], ' ', '')) || '.com' end,
             v_svc[1 + i % 5], case when i % 2 = 0 then '$2,000 – $5,000' else null end,
             case when i % 2 = 0 then 350000 else null end,

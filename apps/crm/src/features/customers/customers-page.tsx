@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/
 import { DebouncedInput, NativeSelect } from '@/components/common/form';
 import { CustomerStatusBadge, ProjectStatusBadge } from '@/components/common/badges';
 import { useAuth } from '@/hooks/use-auth';
+import { formatPhone, phoneSearchFilter } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
 import { CUSTOMER_STATUSES, PROJECT_STATUSES } from '@/lib/constants';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -32,7 +33,7 @@ export function CustomersPage() {
     queryFn: async () => {
       let query = supabase.from('customers').select('*, services:customer_services(billing,status)').is('deleted_at', null).order('created_at', { ascending: false });
       const t = q.replace(/[,()*%\\:"']/g, ' ').trim();
-      if (t) query = query.or(`name.ilike.*${t}*,email.ilike.*${t}*,website_url.ilike.*${t}*`);
+      if (t) query = query.or(`name.ilike.*${t}*,email.ilike.*${t}*,website_url.ilike.*${t}*,phone.ilike.*${t}*${phoneSearchFilter(q)}`);
       if (status) query = query.eq('status', status);
       if (project) query = query.eq('project_status', project);
       return unwrap(await query.limit(1000)) as unknown as Row[];
@@ -50,7 +51,7 @@ export function CustomersPage() {
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => {
-              downloadCsv(`customers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows as unknown as Record<string, unknown>[], [
+              downloadCsv(`customers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows.map((c) => ({ ...c, phone: formatPhone(c) })) as unknown as Record<string, unknown>[], [
                 { key: 'name', header: 'Name' }, { key: 'email', header: 'Email' }, { key: 'phone', header: 'Phone' }, { key: 'website_url', header: 'Website' },
                 { key: 'status', header: 'Status' }, { key: 'project_status', header: 'Project status' }, { key: 'subscription_plan', header: 'Plan' },
                 { key: 'monthly_price_cents', header: 'Monthly price (cents)' }, { key: 'setup_fee_cents', header: 'Setup fee (cents)' },
@@ -63,7 +64,7 @@ export function CustomersPage() {
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
-        <DebouncedInput placeholder="Search name, email, website…" aria-label="Search customers" className="w-full sm:w-72" value={q} onDebouncedChange={(v) => set('q', v)} />
+        <DebouncedInput placeholder="Search name, email, phone, website…" aria-label="Search customers" className="w-full sm:w-72" value={q} onDebouncedChange={(v) => set('q', v)} />
         <NativeSelect aria-label="Status" placeholder="All statuses" options={CUSTOMER_STATUSES} value={status} onChange={(e) => set('status', e.target.value)} className="w-44" />
         <NativeSelect aria-label="Project status" placeholder="All project stages" options={PROJECT_STATUSES} value={project} onChange={(e) => set('project', e.target.value)} className="w-52" />
         <Button variant={upsell ? 'secondary' : 'ghost'} size="sm" onClick={() => set('upsell', upsell ? '' : '1')}><Lightbulb /> Upsell opportunities</Button>

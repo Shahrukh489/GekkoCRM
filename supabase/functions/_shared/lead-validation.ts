@@ -1,5 +1,5 @@
-// Runtime-neutral (Deno + Node) validation for public lead submissions.
-// No imports, so it can be unit-tested with Vitest and used by the Edge Function.
+// Runtime-neutral (Deno + Node) validation for public lead submissions, unit-tested with Vitest.
+import { normalizePhone } from './phone.ts';
 
 export const FORM_TYPES = ['contact', 'demo', 'consultation', 'quote', 'service', 'landing', 'booking'] as const;
 export type FormType = (typeof FORM_TYPES)[number];
@@ -22,6 +22,9 @@ export interface NormalizedLead {
   last_name: string | null;
   email: string | null;
   phone: string | null;
+  phone_e164: string | null;
+  phone_country: string | null;
+  phone_ext: string | null;
   business_name: string | null;
   website: string | null;
   industry: string | null;
@@ -52,7 +55,7 @@ export interface ValidationOptions {
 }
 
 const LIMITS: Record<string, number> = {
-  first_name: 100, last_name: 100, email: 254, phone: 40, business_name: 200, website: 500, industry: 100,
+  first_name: 100, last_name: 100, email: 254, business_name: 200, website: 500, industry: 100,
   requested_service: 200, budget: 100, message: 5000, form_name: 200, landing_page: 2000, referrer: 2000,
   consent_text: 2000,
 };
@@ -150,8 +153,9 @@ export function validateLeadSubmission(body: unknown, opts: ValidationOptions = 
   const email = emailRaw ? emailRaw.toLowerCase() : null;
   if (email && !EMAIL_RE.test(email)) errors.email = 'Enter a valid email address';
 
-  const phone = get('phone', 'phone_number', 'tel');
-  if (phone && phone.replace(/\D/g, '').length < 7) errors.phone = 'Enter a valid phone number';
+  // A bad phone number never rejects a lead: it is saved as entered and flagged in the CRM.
+  const phone = (str(b.phone) ?? str(b.phone_number) ?? str(b.tel))?.slice(0, 200) ?? null;
+  const parsedPhone = normalizePhone(phone, str(b.phone_country) ?? str(b.country), str(b.phone_ext));
 
   if (!email && !phone) errors.email = 'An email address or phone number is required';
 
@@ -186,7 +190,7 @@ export function validateLeadSubmission(body: unknown, opts: ValidationOptions = 
     first_name,
     last_name,
     email,
-    phone,
+    ...parsedPhone,
     business_name: get('business_name', 'company', 'businessName', 'company_name'),
     website,
     industry: get('industry'),

@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Field, NativeSelect } from '@/components/common/form';
+import { PhoneField } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
 import { useSetting, useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
 import { CUSTOMER_STATUSES, PROJECT_STATUSES } from '@/lib/constants';
 import { centsToInput, parseMoneyToCents } from '@/lib/format';
+import { phoneDraft, phoneFromDraft, phoneView } from '@/lib/phone';
 import type { Customer } from '@/lib/types';
 
 export function CustomerFormDialog({ customer, trigger }: { customer?: Customer; trigger: ReactNode }) {
@@ -21,21 +23,22 @@ export function CustomerFormDialog({ customer, trigger }: { customer?: Customer;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const init = () => ({
-    name: customer?.name ?? '', email: customer?.email ?? '', phone: customer?.phone ?? '', website_url: customer?.website_url ?? '',
+    name: customer?.name ?? '', email: customer?.email ?? '', phone: phoneDraft(customer), website_url: customer?.website_url ?? '',
     status: customer?.status ?? 'active', project_status: customer?.project_status ?? 'awaiting_onboarding',
     subscription_plan: customer?.subscription_plan ?? '', monthly: centsToInput(customer?.monthly_price_cents ?? null),
     setup: centsToInput(customer?.setup_fee_cents ?? null), next_billing_date: customer?.next_billing_date ?? '',
     owner_id: customer?.owner_id ?? profile?.id ?? '', tags: (customer?.tags ?? []).join(', '),
   });
   const [f, setF] = useState(init);
+  const [phoneError, setPhoneError] = useState<string>();
   // Reset the form each time the dialog opens (intentionally keyed on open only).
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
-  useEffect(() => { if (open) setF(init()); }, [open]); // reset on open
+  useEffect(() => { if (open) { setF(init()); setPhoneError(undefined); } }, [open]); // reset on open
 
   const save = useMutation({
     mutationFn: async () => {
       const row = {
-        name: f.name.trim(), email: f.email.trim().toLowerCase() || null, phone: f.phone.trim() || null, website_url: f.website_url.trim() || null,
+        name: f.name.trim(), email: f.email.trim().toLowerCase() || null, ...phoneFromDraft(f.phone, customer).fields, website_url: f.website_url.trim() || null,
         status: f.status, project_status: f.project_status, subscription_plan: f.subscription_plan.trim() || null,
         monthly_price_cents: parseMoneyToCents(f.monthly) ?? 0, setup_fee_cents: parseMoneyToCents(f.setup) ?? 0,
         next_billing_date: f.next_billing_date || null, owner_id: f.owner_id || null,
@@ -59,7 +62,12 @@ export function CustomerFormDialog({ customer, trigger }: { customer?: Customer;
   });
 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const submit = (e: FormEvent) => { e.preventDefault(); if (f.name.trim()) save.mutate(); };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const { error } = phoneFromDraft(f.phone, customer);
+    setPhoneError(error);
+    if (f.name.trim() && !error) save.mutate();
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -70,7 +78,7 @@ export function CustomerFormDialog({ customer, trigger }: { customer?: Customer;
           <Field label="Business / customer name" htmlFor="c-name"><Input id="c-name" required autoFocus value={f.name} onChange={set('name')} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Email" htmlFor="c-email"><Input id="c-email" type="email" value={f.email} onChange={set('email')} /></Field>
-            <Field label="Phone" htmlFor="c-phone"><Input id="c-phone" value={f.phone} onChange={set('phone')} /></Field>
+            <PhoneField id="c-phone" value={f.phone} onChange={(phone) => setF((s) => ({ ...s, phone }))} error={phoneError} flagged={customer && phoneView(customer)?.flagged} />
             <Field label="Website URL" htmlFor="c-web"><Input id="c-web" value={f.website_url} onChange={set('website_url')} /></Field>
             <Field label="Account owner" htmlFor="c-owner">
               <NativeSelect id="c-owner" placeholder="Unassigned" options={team.filter((t) => t.is_active).map((t) => ({ value: t.id, label: t.full_name || t.email }))} value={f.owner_id} onChange={set('owner_id')} />

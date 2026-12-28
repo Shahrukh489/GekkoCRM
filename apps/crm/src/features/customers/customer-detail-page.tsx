@@ -13,6 +13,7 @@ import { CustomerStatusBadge } from '@/components/common/badges';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Timeline } from '@/components/crm/timeline';
 import { EntityTasks } from '@/components/crm/task-list';
+import { Phone } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
 import { useProducts, useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
@@ -157,7 +158,7 @@ export function CustomerDetailPage() {
           <Section title="Contact & business">
             <dl>
               <DetailRow label="Email">{c.email ? <a className="hover:underline" href={`mailto:${c.email}`}>{c.email}</a> : '—'}</DetailRow>
-              <DetailRow label="Phone">{c.phone ? <a className="hover:underline" href={`tel:${c.phone}`}>{c.phone}</a> : '—'}</DetailRow>
+              <DetailRow label="Phone">{c.phone ? <Phone record={c} /> : '—'}</DetailRow>
               <DetailRow label="Website">{c.website_url ? <a className="inline-flex items-center gap-1 hover:underline" href={c.website_url} target="_blank" rel="noopener noreferrer nofollow">{c.website_url.replace(/^https?:\/\//, '')}<ExternalLink className="size-3" /></a> : '—'}</DetailRow>
               <DetailRow label="Account owner">{team.find((t) => t.id === c.owner_id)?.full_name ?? '—'}</DetailRow>
             </dl>

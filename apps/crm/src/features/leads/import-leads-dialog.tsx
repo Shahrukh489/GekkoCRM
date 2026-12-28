@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useAuth } from '@/hooks/use-auth';
 import { notifyLeadsAdded } from '@/lib/notify';
 import { supabase } from '@/lib/supabase';
-import { LEAD_IMPORT_FIELDS, parseLeadCsv, type ParsedLeadRow } from '@/lib/csv';
+import { importedPhone, LEAD_IMPORT_FIELDS, parseLeadCsv, type ParsedLeadRow } from '@/lib/csv';
 import type { Insert } from '@/lib/types';
 
 const MAX_ROWS = 5000;
@@ -45,6 +45,7 @@ export function ImportLeadsDialog({ trigger }: { trigger: ReactNode }) {
     return { ...r, state: 'ok' as const };
   });
   const ok = classified.filter((r) => r.state === 'ok');
+  const badPhones = ok.map((r) => importedPhone(r.values)).filter((p) => p.phone && !p.phone_e164).length;
 
   async function runImport() {
     setBusy(true);
@@ -52,6 +53,7 @@ export function ImportLeadsDialog({ trigger }: { trigger: ReactNode }) {
     const failures: string[] = [];
     const records: Insert<'leads'>[] = ok.map((r) => ({
       ...(r.values as Record<string, string>),
+      ...importedPhone(r.values),
       tags: (r.values.tags as string[] | undefined) ?? [],
       source: (r.values.source as string | undefined) ?? 'import',
       owner_id: profile?.id ?? null,
@@ -96,6 +98,7 @@ export function ImportLeadsDialog({ trigger }: { trigger: ReactNode }) {
               <div className="rounded-lg border p-3"><p className="tabular text-xl font-semibold">{classified.filter((r) => r.state === 'duplicate').length}</p><p className="text-xs text-muted-foreground">Duplicates (skipped)</p></div>
               <div className="rounded-lg border p-3"><p className="tabular text-xl font-semibold">{classified.filter((r) => r.state === 'error').length}</p><p className="text-xs text-muted-foreground">Invalid rows</p></div>
             </div>
+            {badPhones > 0 && <p className="text-xs text-muted-foreground">{badPhones} phone number{badPhones === 1 ? '' : 's'} could not be confirmed. {badPhones === 1 ? 'It' : 'They'} will be imported as entered and marked “Check number”.</p>}
             {parsed.unmapped.length > 0 && <p className="text-xs text-muted-foreground">Ignored columns: {parsed.unmapped.join(', ')}</p>}
             {classified.some((r) => r.state === 'error') && (
               <ul className="max-h-32 overflow-auto rounded-md bg-muted/50 p-2 text-xs">

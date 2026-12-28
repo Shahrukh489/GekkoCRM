@@ -1,4 +1,10 @@
 import Papa from 'papaparse';
+import { normalizePhone } from './phone';
+
+/** Phone columns for an imported row: parsed when possible, otherwise kept as entered and flagged. */
+export function importedPhone(v: ParsedLeadRow['values']) {
+  return normalizePhone(v.phone as string | undefined, v.phone_country as string | undefined, v.phone_ext as string | undefined);
+}
 
 /** Prevent CSV/formula injection when a file is opened in a spreadsheet. */
 export function sanitizeCell(v: unknown): string {
@@ -23,7 +29,7 @@ export function downloadCsv(filename: string, csv: string) {
 }
 
 export const LEAD_IMPORT_FIELDS = [
-  'first_name', 'last_name', 'email', 'phone', 'business_name', 'website', 'industry',
+  'first_name', 'last_name', 'email', 'phone', 'phone_country', 'phone_ext', 'business_name', 'website', 'industry',
   'requested_service', 'budget_range', 'message', 'source', 'tags',
 ] as const;
 export type LeadImportField = (typeof LEAD_IMPORT_FIELDS)[number];
@@ -33,6 +39,7 @@ const HEADER_ALIASES: Record<string, LeadImportField> = {
   'last name': 'last_name', lastname: 'last_name', last: 'last_name', surname: 'last_name',
   'e-mail': 'email', 'email address': 'email', mail: 'email',
   'phone number': 'phone', mobile: 'phone', tel: 'phone', telephone: 'phone',
+  country: 'phone_country', extension: 'phone_ext', ext: 'phone_ext', 'phone extension': 'phone_ext',
   company: 'business_name', business: 'business_name', 'business name': 'business_name', 'company name': 'business_name',
   url: 'website', site: 'website', 'business website': 'website',
   service: 'requested_service', 'requested service': 'requested_service', interest: 'requested_service',

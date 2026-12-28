@@ -10,6 +10,7 @@ import { LeadStatusBadge, TemperatureBadge } from '@/components/common/badges';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Timeline } from '@/components/crm/timeline';
 import { EntityTasks } from '@/components/crm/task-list';
+import { Phone } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
@@ -157,7 +158,7 @@ export function LeadDetailPage() {
           <Section title="Details">
             <dl>
               <DetailRow label="Email">{l.email ? <a className="hover:underline" href={`mailto:${l.email}`}>{l.email}</a> : '—'}</DetailRow>
-              <DetailRow label="Phone">{l.phone ? <a className="hover:underline" href={`tel:${l.phone}`}>{l.phone}</a> : '—'}</DetailRow>
+              <DetailRow label="Phone">{l.phone ? <Phone record={l} /> : '—'}</DetailRow>
               <DetailRow label="Business">{l.business_name}</DetailRow>
               <DetailRow label="Website">{l.website ? <a className="inline-flex items-center gap-1 hover:underline" href={l.website} target="_blank" rel="noopener noreferrer nofollow">{l.website.replace(/^https?:\/\//, '')}<ExternalLink className="size-3" /></a> : '—'}</DetailRow>
               <DetailRow label="Industry">{l.industry}</DetailRow>

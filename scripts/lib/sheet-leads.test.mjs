@@ -16,6 +16,12 @@ describe('parseSheet', () => {
     });
   });
 
+  it('parses phone numbers, and keeps ones it cannot confirm', () => {
+    const phone = (v) => parseSheet('facebook', [FB, fb({ email: '', phone: v })], since).leads[0].payload;
+    expect(phone('p:+18327572651')).toMatchObject({ phone: '+18327572651', phone_e164: '+18327572651', phone_country: 'US' });
+    expect(phone('p:09303421128')).toMatchObject({ phone: '09303421128', phone_e164: null });
+  });
+
   it('finds columns by name, whatever their order', () => {
     const { leads } = parseSheet('facebook', [[...FB].reverse(), fb({}).reverse()], since);
     expect(leads[0].payload.email).toBe('jane@example.com');

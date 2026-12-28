@@ -4,6 +4,7 @@
 import { validateLeadSubmission, isOriginAllowed, type NormalizedLead } from '../_shared/lead-validation.ts';
 import { clientIp, corsHeaders, json, sha256Hex } from '../_shared/http.ts';
 import { buildLeadEmail, sendAdminEmail } from '../_shared/lead-email.ts';
+import { formatPhone } from '../_shared/phone.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: 'Please check the highlighted fields.', fields: result.errors }, 422, cors);
   }
 
-  const { data, error } = await db.rpc('ingest_lead_submission', { p: result.data, p_ip_hash: ipHash, p_user_agent: ua });
+  const { data, error } = await db.rpc('ingest_lead_submission', { p: { ...result.data, phone_display: formatPhone(result.data) }, p_ip_hash: ipHash, p_user_agent: ua });
   if (error) {
     console.error('ingest failed', error);
     return json({ ok: false, error: 'We could not save your request. Please try again.' }, 500, cors);
@@ -93,6 +94,9 @@ async function notifyAdminByEmail(lead: { status: string; name: string; email: s
     name: lead.name,
     email: lead.email,
     phone: data.phone,
+    phone_e164: data.phone_e164,
+    phone_country: data.phone_country,
+    phone_ext: data.phone_ext,
     business_name: data.business_name,
     service: data.requested_service,
     source: data.source,

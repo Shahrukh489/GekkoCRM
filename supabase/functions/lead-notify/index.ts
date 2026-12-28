@@ -2,6 +2,7 @@
 // Website leads are emailed by lead-submit instead. Requires a signed-in user who can edit leads.
 import { json } from '../_shared/http.ts';
 import { buildImportEmail, buildLeadEmail, sendAdminEmail } from '../_shared/lead-email.ts';
+import { formatPhone } from '../_shared/phone.ts';
 import { adminClient, userClient } from '../_shared/supabase.ts';
 
 const CRM_URL = Deno.env.get('CRM_URL') ?? 'http://localhost:5173';
@@ -36,16 +37,19 @@ Deno.serve(async (req) => {
   let content;
   if (typeof body?.lead_id === 'string' && UUID_RE.test(body.lead_id)) {
     const { data: lead, error } = await asUser.from('leads')
-      .select('id,first_name,last_name,email,phone,business_name,requested_service,source,message')
+      .select('id,first_name,last_name,email,phone,phone_e164,phone_country,phone_ext,business_name,requested_service,source,message')
       .eq('id', body.lead_id).maybeSingle();
     if (error) return json({ error: 'Could not load the lead' }, 500, CORS);
     if (!lead) return json({ error: 'Lead not found' }, 404, CORS);
     content = buildLeadEmail({
       kind: 'created',
       lead_id: lead.id,
-      name: [lead.first_name, lead.last_name].filter(Boolean).join(' ') || lead.business_name || lead.email || lead.phone || '',
+      name: [lead.first_name, lead.last_name].filter(Boolean).join(' ') || lead.business_name || lead.email || formatPhone(lead),
       email: lead.email,
       phone: lead.phone,
+      phone_e164: lead.phone_e164,
+      phone_country: lead.phone_country,
+      phone_ext: lead.phone_ext,
       business_name: lead.business_name,
       service: lead.requested_service,
       source: lead.source,

@@ -10,12 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Field, NativeSelect } from '@/components/common/form';
+import { PhoneField } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { notifyLeadsAdded } from '@/lib/notify';
 import { supabase, unwrap } from '@/lib/supabase';
 import { LEAD_SOURCES, LEAD_STATUSES, TEMPERATURES } from '@/lib/constants';
 import { centsToInput, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
+import { phoneDraft, phoneFromDraft, phoneView } from '@/lib/phone';
 import type { Lead } from '@/lib/types';
 
 type CustomField = { key: string; value: string };
@@ -25,7 +27,7 @@ function initial(lead: Lead | undefined, tz: string, ownerId: string | undefined
     first_name: lead?.first_name ?? '',
     last_name: lead?.last_name ?? '',
     email: lead?.email ?? '',
-    phone: lead?.phone ?? '',
+    phone: phoneDraft(lead),
     business_name: lead?.business_name ?? '',
     website: lead?.website ?? '',
     industry: lead?.industry ?? '',
@@ -67,7 +69,7 @@ export function LeadFormDialog({ lead, trigger, open, onOpenChange }: {
         first_name: f.first_name.trim() || null,
         last_name: f.last_name.trim() || null,
         email: f.email.trim().toLowerCase() || null,
-        phone: f.phone.trim() || null,
+        ...phoneFromDraft(f.phone, lead).fields,
         business_name: f.business_name.trim() || null,
         website: f.website.trim() || null,
         industry: f.industry.trim() || null,
@@ -113,7 +115,9 @@ export function LeadFormDialog({ lead, trigger, open, onOpenChange }: {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) errs.email = 'Enter a valid email';
-    if (!f.email.trim() && !f.phone.trim() && !f.first_name.trim() && !f.business_name.trim()) errs.first_name = 'Add at least a name, email, phone or business';
+    if (!f.email.trim() && !f.phone.text.trim() && !f.first_name.trim() && !f.business_name.trim()) errs.first_name = 'Add at least a name, email, phone or business';
+    const phoneError = phoneFromDraft(f.phone, lead).error;
+    if (phoneError) errs.phone = phoneError;
     if (f.estimated_value && parseMoneyToCents(f.estimated_value) === null) errs.estimated_value = 'Enter an amount';
     setErrors(errs);
     if (!Object.keys(errs).length) save.mutate();
@@ -131,7 +135,7 @@ export function LeadFormDialog({ lead, trigger, open, onOpenChange }: {
             <Field label="First name" htmlFor="l-fn" error={errors.first_name}><Input id="l-fn" autoFocus value={f.first_name} onChange={set('first_name')} /></Field>
             <Field label="Last name" htmlFor="l-ln"><Input id="l-ln" value={f.last_name} onChange={set('last_name')} /></Field>
             <Field label="Email" htmlFor="l-em" error={errors.email}><Input id="l-em" type="email" value={f.email} onChange={set('email')} /></Field>
-            <Field label="Phone" htmlFor="l-ph"><Input id="l-ph" type="tel" value={f.phone} onChange={set('phone')} /></Field>
+            <PhoneField id="l-ph" value={f.phone} onChange={(phone) => setF((s) => ({ ...s, phone }))} error={errors.phone} flagged={lead && phoneView(lead)?.flagged} />
             <Field label="Business name" htmlFor="l-bn"><Input id="l-bn" value={f.business_name} onChange={set('business_name')} /></Field>
             <Field label="Business website" htmlFor="l-web"><Input id="l-web" value={f.website} onChange={set('website')} placeholder="https://" /></Field>
             <Field label="Industry" htmlFor="l-ind"><Input id="l-ind" value={f.industry} onChange={set('industry')} /></Field>
