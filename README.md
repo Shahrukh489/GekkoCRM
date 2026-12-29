@@ -29,7 +29,7 @@ Website (existing)                         CRM (crm.<your-domain>)
    gtag after save)         IP hashing)                     attribution, task, notify
 ```
 
-- **Money** is stored as `bigint` cents. **Timestamps** are `timestamptz` (UTC) and shown in each user's time zone (Settings → Profile).
+- **Money** is stored as `bigint` cents. **Timestamps** are `timestamptz` (UTC) and shown in each user's time zone (top bar or Settings → Profile; new users start in Central Time).
 - **Revenue honesty:** a Closed Won deal creates or links a customer with status `pending_payment`. The dashboard's
   "Contracted MRR" is labelled *Est.*; collected revenue only arrives with Stripe in Phase 2.
 - **Security model:** anonymous users have no table access. Every CRM user can read; `sales` and above can write;

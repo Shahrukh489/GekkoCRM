@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
-import { formatDateTime, relativeTime } from '@/lib/format';
+import { formatDateTime, readableDates, relativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Activity, Note } from '@/lib/types';
 
@@ -155,7 +155,7 @@ export function Timeline({ entity }: { entity: EntityRef }) {
                 <span className="absolute -left-[27px] top-0.5 rounded-full border bg-background p-1"><Icon className="size-3 text-muted-foreground" /></span>
                 <p className="text-sm"><span className="font-medium">{a.subject}</span></p>
                 <p className="text-xs text-muted-foreground">{who(a.actor_id)} · <time title={formatDateTime(a.occurred_at, timeZone)}>{relativeTime(a.occurred_at)}</time></p>
-                {a.body && <p className="mt-1 whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-sm">{a.body}</p>}
+                {a.body && <p className="mt-1 whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-sm">{readableDates(a.body, timeZone)}</p>}
               </li>
             );
           })}

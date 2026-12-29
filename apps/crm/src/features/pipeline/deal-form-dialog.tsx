@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useSetting, useStages, useTeam } from '@/hooks/use-data';
 import { phoneSearchFilter } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
+import { zoneName } from '@/lib/time-zones';
 import { centsToInput, fullName, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
 import type { Deal } from '@/lib/types';
 
@@ -156,7 +157,7 @@ export function DealFormDialog({ deal, defaults, trigger, open, onOpenChange }: 
               <NativeSelect id="d-owner" placeholder="Unassigned" options={team.filter((t) => t.is_active).map((t) => ({ value: t.id, label: t.full_name || t.email }))} value={f.owner_id} onChange={set('owner_id')} />
             </Field>
             <Field label="Next action" htmlFor="d-next"><Input id="d-next" value={f.next_action} onChange={set('next_action')} /></Field>
-            <Field label={`Follow-up (${timeZone})`} htmlFor="d-fu"><Input id="d-fu" type="datetime-local" value={f.follow_up_at} onChange={set('follow_up_at')} /></Field>
+            <Field label={`Follow-up (${zoneName(timeZone)})`} htmlFor="d-fu"><Input id="d-fu" type="datetime-local" value={f.follow_up_at} onChange={set('follow_up_at')} /></Field>
           </div>
           {stage?.kind === 'lost' && (
             <Field label="Lost reason" htmlFor="d-lost">

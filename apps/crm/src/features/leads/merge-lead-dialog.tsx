@@ -1,10 +1,9 @@
 import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GitMerge } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DebouncedInput } from '@/components/common/form';
 import { Phone } from '@/components/common/phone';
 import { phoneSearchFilter } from '@/lib/phone';
@@ -14,8 +13,9 @@ import { cn } from '@/lib/utils';
 import type { Lead } from '@/lib/types';
 
 /** Merge another lead (the duplicate) into this one (the primary). */
-export function MergeLeadDialog({ primary, suggestedId }: { primary: Lead; suggestedId?: string | null }) {
-  const [open, setOpen] = useState(false);
+export function MergeLeadDialog({ primary, suggestedId, open, onOpenChange: setOpen }: {
+  primary: Lead; suggestedId?: string | null; open: boolean; onOpenChange: (open: boolean) => void;
+}) {
   const [term, setTerm] = useState('');
   const [chosen, setChosen] = useState<string | null>(suggestedId ?? null);
   const qc = useQueryClient();
@@ -50,7 +50,6 @@ export function MergeLeadDialog({ primary, suggestedId }: { primary: Lead; sugge
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="outline" size="sm"><GitMerge /> Merge</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Merge a duplicate into {fullName(primary)}</DialogTitle>

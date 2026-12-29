@@ -9,6 +9,7 @@ import { Field, NativeSelect } from '@/components/common/form';
 import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
+import { zoneName } from '@/lib/time-zones';
 import { TASK_PRIORITIES, TASK_RECURRENCE, TASK_TYPES } from '@/lib/constants';
 import { isoToLocalInput, localInputToIso } from '@/lib/format';
 import type { Task } from '@/lib/types';
@@ -74,7 +75,7 @@ export function TaskFormDialog({ task, entity, trigger, open, onOpenChange }: {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Type" htmlFor="t-type"><NativeSelect id="t-type" options={TASK_TYPES} value={f.type} onChange={set('type')} /></Field>
             <Field label="Priority" htmlFor="t-pri"><NativeSelect id="t-pri" options={TASK_PRIORITIES} value={f.priority} onChange={set('priority')} /></Field>
-            <Field label={`Due (${timeZone})`} htmlFor="t-due"><Input id="t-due" type="datetime-local" value={f.due} onChange={set('due')} /></Field>
+            <Field label={`Due (${zoneName(timeZone)})`} htmlFor="t-due"><Input id="t-due" type="datetime-local" value={f.due} onChange={set('due')} /></Field>
             <Field label="Repeats" htmlFor="t-rec"><NativeSelect id="t-rec" options={TASK_RECURRENCE} value={f.recurrence} onChange={set('recurrence')} /></Field>
           </div>
           <Field label="Assignee" htmlFor="t-assignee">
