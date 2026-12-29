@@ -101,3 +101,25 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* FullCalendar in the CRM's colors (light and dark) */
+.crm-calendar .fc {
+  --fc-border-color: var(--border);
+  --fc-today-bg-color: color-mix(in oklab, var(--primary) 8%, transparent);
+  --fc-event-bg-color: transparent;
+  --fc-event-border-color: transparent;
+  --fc-event-text-color: inherit;
+  --fc-page-bg-color: var(--card);
+}
+.crm-calendar .fc-scrollgrid { border: 0; }
+.crm-calendar .fc-col-header-cell-cushion { padding: 0.5rem; font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.crm-calendar .fc-daygrid-day-number { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+.crm-calendar .fc-day-today .fc-daygrid-day-number { font-weight: 700; color: var(--primary); }
+.crm-calendar .fc-daygrid-more-link { font-size: 0.75rem; color: var(--muted-foreground); }
+.crm-calendar .fc-event { cursor: pointer; }
+@media (max-width: 767px) {
+  .crm-calendar .fc-daygrid-day-top { justify-content: center; }
+  .crm-calendar .fc-daygrid-day-number { padding: 0.125rem; }
+  .crm-calendar .fc .fc-daygrid-day-frame { min-height: 0; }
+  .crm-calendar .fc-daygrid-day-events, .crm-calendar .fc-daygrid-day-bottom { display: none; }
+}

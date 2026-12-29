@@ -14,7 +14,7 @@ revenue, marketing, automation and AI phases to follow.
 | 1. Foundation | Schema and RLS, invite-only auth, dashboard, lead capture endpoint, leads, pipeline, customers, tasks, settings | ✅ Built and tested locally |
 | 2. Revenue | Stripe payments, subscriptions, invoices, payment links, proposals, revenue reports | Not started |
 | 3. Marketing | Meta Lead Ads, Google Ads offline/enhanced conversions, ad spend, campaign ROI | Not started |
-| 4. Automation | Resend email workflows, follow-up sequences, conversations, calendar, notifications | Not started |
+| 4. Automation | Resend email workflows, follow-up sequences, conversations, calendar, notifications | Calendar and appointments built; the rest not started |
 | 5. Intelligence | AI sales assistant, "What should I do today?", advanced analytics | Not started |
 
 Sections for later phases appear in the navigation marked **Soon**. They state what is coming and never show invented data.

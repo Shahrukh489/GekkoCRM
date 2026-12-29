@@ -6,7 +6,7 @@ import { NAV } from '@/components/layout/nav';
 const DETAILS: Record<number, string> = {
   2: 'Phase 2 (Revenue): Stripe payments, subscriptions, invoices, payment links and proposals.',
   3: 'Phase 3 (Marketing): Meta Lead Ads, Google Ads offline conversions, ad spend and campaign ROI.',
-  4: 'Phase 4 (Automation): email workflows, follow-up sequences, conversations, calendar and Google Calendar sync.',
+  4: 'Phase 4 (Automation): email workflows, follow-up sequences, conversations and Google Calendar sync.',
   5: 'Phase 5 (Intelligence): AI sales assistant, "What should I do today?", and advanced reports.',
 };
 

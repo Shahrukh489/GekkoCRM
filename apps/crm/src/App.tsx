@@ -16,6 +16,7 @@ const PipelinePage = lazy(() => import('@/features/pipeline/pipeline-page').then
 const CustomersPage = lazy(() => import('@/features/customers/customers-page').then((m) => ({ default: m.CustomersPage })));
 const CustomerDetailPage = lazy(() => import('@/features/customers/customer-detail-page').then((m) => ({ default: m.CustomerDetailPage })));
 const TasksPage = lazy(() => import('@/features/tasks/tasks-page').then((m) => ({ default: m.TasksPage })));
+const CalendarPage = lazy(() => import('@/features/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })));
 const SettingsPage = lazy(() => import('@/features/settings/settings-page').then((m) => ({ default: m.SettingsPage })));
 const ComingSoonPage = lazy(() => import('@/features/placeholder/coming-soon-page').then((m) => ({ default: m.ComingSoonPage })));
 
@@ -43,6 +44,7 @@ export function App() {
                 <Route path="customers" element={<CustomersPage />} />
                 <Route path="customers/:id" element={<CustomerDetailPage />} />
                 <Route path="tasks" element={<TasksPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 {NAV.flatMap((g) => g.items).filter((i) => i.phase).map((i) => (
                   <Route key={i.to} path={i.to.slice(1)} element={<ComingSoonPage />} />

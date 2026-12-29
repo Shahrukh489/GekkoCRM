@@ -21,7 +21,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { to: '/customers', label: 'Customers', icon: Users },
       { to: '/conversations', label: 'Conversations', icon: MessagesSquare, phase: 4 },
       { to: '/tasks', label: 'Tasks', icon: CheckSquare },
-      { to: '/calendar', label: 'Calendar', icon: Calendar, phase: 4 },
+      { to: '/calendar', label: 'Calendar', icon: Calendar },
     ],
   },
   {

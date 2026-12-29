@@ -40,6 +40,23 @@ export const PROJECT_STATUSES = [
   { value: 'maintenance', label: 'Maintenance' },
 ] as const;
 
+export const APPOINTMENT_TYPES = [
+  { value: 'website_demo', label: 'Website Demo', color: 'border-sky-500/50 bg-sky-500/15 text-sky-800 dark:text-sky-200' },
+  { value: 'ai_voice_demo', label: 'AI Voice Demo', color: 'border-violet-500/50 bg-violet-500/15 text-violet-800 dark:text-violet-200' },
+  { value: 'gekkosuite_demo', label: 'GekkoSuite Demo', color: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' },
+  { value: 'follow_up_call', label: 'Follow-up Call', color: 'border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-200' },
+  { value: 'onboarding', label: 'Onboarding', color: 'border-rose-500/50 bg-rose-500/15 text-rose-800 dark:text-rose-200' },
+  { value: 'other', label: 'Other', color: 'border-zinc-500/50 bg-zinc-500/15 text-zinc-800 dark:text-zinc-200' },
+] as const;
+
+export const APPOINTMENT_STATUSES = [
+  { value: 'requested', label: 'Requested' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'canceled', label: 'Canceled' },
+  { value: 'no_show', label: 'No-show' },
+] as const;
+
 export const TASK_TYPES = [
   { value: 'follow_up', label: 'Follow-up' },
   { value: 'call', label: 'Call' },

@@ -81,6 +81,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"appointments": {
+                  Row: {
+                    "assignee_id": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"customer_timezone": string | null,"deal_id": string | null,"ends_at": string,"id": string,"lead_id": string | null,"location": string | null,"notes": string | null,"starts_at": string,"status": string,"title": string | null,"type": string,"updated_at": string,"appointment_title": string | null
+                  }
+                  ComputedFields: "appointment_title"
+                  Insert: {
+                    "assignee_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_timezone"?: string | null,"deal_id"?: string | null,"ends_at": string,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string | null,"starts_at": string,"status"?: string,"title"?: string | null,"type"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_timezone"?: string | null,"deal_id"?: string | null,"ends_at"?: string,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string | null,"starts_at"?: string,"status"?: string,"title"?: string | null,"type"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_assignee_id_fkey"
+      columns: ["assignee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_deal_id_fkey"
+      columns: ["deal_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"attribution_events": {
                   Row: {
                     "campaign": string | null,"content": string | null,"created_at": string,"fbclid": string | null,"gbraid": string | null,"gclid": string | null,"id": string,"landing_page": string | null,"lead_id": string,"medium": string | null,"meta": NonNullable<Json>,"occurred_at": string,"referrer": string | null,"source": string | null,"submission_id": string | null,"term": string | null,"touch": string,"wbraid": string | null
@@ -661,7 +705,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "can_write":
+            "appointment_title":
+{ Args: { "a": Omit<Database["public"]['Tables']["appointments"]['Row'], Database["public"]['Tables']["appointments"]['ComputedFields']> }; Returns: string
+                           },
+"can_write":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "compute_lead_score":

@@ -15,6 +15,7 @@ import { NativeSelect } from '@/components/common/form';
 import { LeadStatusBadge, TemperatureBadge } from '@/components/common/badges';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Timeline } from '@/components/crm/timeline';
+import { EntityAppointments } from '@/components/crm/appointments';
 import { EntityTasks } from '@/components/crm/task-list';
 import { Phone } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
@@ -241,6 +242,8 @@ export function LeadDetailPage() {
             </dl>
             {missing.length > 0 && <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">Not filled in: {missing.join(', ')}</p>}
           </Section>
+
+          <Section title="Appointments"><EntityAppointments link={{ kind: 'lead', id: l.id, label: fullName(l) }} readOnly={merged} /></Section>
 
           <Section title="Tasks"><EntityTasks entity={{ lead_id: l.id }} /></Section>
 

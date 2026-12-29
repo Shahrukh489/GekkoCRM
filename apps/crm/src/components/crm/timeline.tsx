@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowRightLeft, CheckSquare, FileInput, GitMerge, Mail, MessageSquare, Phone, Pin, Sparkles, StickyNote, Trash2, Users,
+  ArrowRightLeft, CalendarDays, CheckSquare, FileInput, GitMerge, Mail, MessageSquare, Phone, Pin, Sparkles, StickyNote, Trash2, Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ export type EntityRef = { lead_id?: string; customer_id?: string; deal_id?: stri
 
 const ICONS: Record<string, typeof Mail> = {
   note: StickyNote, call: Phone, email: Mail, meeting: Users, sms: MessageSquare, submission: FileInput,
-  status_change: ArrowRightLeft, stage_change: ArrowRightLeft, task: CheckSquare, merge: GitMerge, conversion: Sparkles, system: Sparkles,
+  status_change: ArrowRightLeft, stage_change: ArrowRightLeft, task: CheckSquare, merge: GitMerge, conversion: Sparkles, system: Sparkles, appointment: CalendarDays,
 };
 
 function entityFilter(ref: EntityRef): [string, string] {

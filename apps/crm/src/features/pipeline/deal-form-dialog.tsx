@@ -1,64 +1,17 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { DebouncedInput, Field, NativeSelect } from '@/components/common/form';
+import { Field, NativeSelect } from '@/components/common/form';
+import { EntityPicker, type EntityLink } from '@/components/crm/entity-picker';
 import { useAuth } from '@/hooks/use-auth';
 import { useSetting, useStages, useTeam } from '@/hooks/use-data';
-import { phoneSearchFilter } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
 import { zoneName } from '@/lib/time-zones';
-import { centsToInput, fullName, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
+import { centsToInput, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
 import type { Deal } from '@/lib/types';
-
-type Link = { kind: 'lead' | 'customer'; id: string; label: string } | null;
-
-function EntityPicker({ value, onChange }: { value: Link; onChange: (v: Link) => void }) {
-  const [term, setTerm] = useState('');
-  const t = term.replace(/[,()*%\\:"']/g, ' ').trim();
-  const { data = [] } = useQuery({
-    queryKey: ['entity-picker', t],
-    enabled: t.length >= 2,
-    queryFn: async () => {
-      const [leads, customers] = await Promise.all([
-        supabase.from('leads').select('id,first_name,last_name,business_name,email').is('merged_into_id', null).is('deleted_at', null)
-          .or(`first_name.ilike.*${t}*,last_name.ilike.*${t}*,email.ilike.*${t}*,business_name.ilike.*${t}*${phoneSearchFilter(term)}`).limit(5),
-        supabase.from('customers').select('id,name,email').is('deleted_at', null).or(`name.ilike.*${t}*,email.ilike.*${t}*${phoneSearchFilter(term)}`).limit(5),
-      ]);
-      return [
-        ...unwrap(customers).map((c) => ({ kind: 'customer' as const, id: c.id, label: c.name, sub: c.email })),
-        ...unwrap(leads).map((l) => ({ kind: 'lead' as const, id: l.id, label: fullName(l), sub: [l.business_name, l.email].filter(Boolean).join(' · ') })),
-      ];
-    },
-  });
-  if (value) {
-    return (
-      <div className="flex h-9 items-center justify-between rounded-md border px-3 text-sm">
-        <span className="truncate"><span className="text-muted-foreground">{value.kind === 'lead' ? 'Lead' : 'Customer'}:</span> {value.label}</span>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="Change" onClick={() => onChange(null)}><X /></Button>
-      </div>
-    );
-  }
-  return (
-    <div className="relative">
-      <DebouncedInput value={term} onDebouncedChange={setTerm} placeholder="Search leads or customers…" aria-label="Link to lead or customer" />
-      {data.length > 0 && (
-        <ul className="absolute z-50 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
-          {data.map((r) => (
-            <li key={`${r.kind}-${r.id}`}>
-              <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => onChange({ kind: r.kind, id: r.id, label: r.label })}>
-                {r.label} <span className="text-xs text-muted-foreground">· {r.kind}{r.sub ? ` · ${r.sub}` : ''}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 export interface DealDefaults { lead_id?: string; customer_id?: string; title?: string; value_cents?: number; stage_id?: string }
 
@@ -87,7 +40,7 @@ export function DealFormDialog({ deal, defaults, trigger, open, onOpenChange }: 
     lost_reason: deal?.lost_reason ?? '',
   });
   const [f, setF] = useState(init);
-  const [link, setLink] = useState<Link>(null);
+  const [link, setLink] = useState<EntityLink>(null);
 
   // Reset the form each time the dialog opens (intentionally keyed on open only).
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps

@@ -12,6 +12,7 @@ import { Field, NativeSelect } from '@/components/common/form';
 import { CustomerStatusBadge } from '@/components/common/badges';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Timeline } from '@/components/crm/timeline';
+import { EntityAppointments } from '@/components/crm/appointments';
 import { EntityTasks } from '@/components/crm/task-list';
 import { Phone } from '@/components/common/phone';
 import { useAuth } from '@/hooks/use-auth';
@@ -220,6 +221,7 @@ export function CustomerDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <Section title="Appointments"><EntityAppointments link={{ kind: 'customer', id: c.id, label: c.name }} /></Section>
           <Section title="Tasks"><EntityTasks entity={{ customer_id: c.id }} /></Section>
           <Section title="Deals & proposals">
             {customer.data!.deals.length === 0 ? <p className="text-sm text-muted-foreground">No deals. Proposals arrive in Phase 2.</p> : (
