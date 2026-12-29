@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { buildLeadEmail, sendAdminEmail } from '../supabase/functions/_shared/lead-email.ts';
+import { sendWelcomeEmail } from '../supabase/functions/_shared/lead-welcome-email.ts';
 import { formatPhone } from '../supabase/functions/_shared/phone.ts';
 import { parseSheet, SHEETS } from './lib/sheet-leads.mjs';
 
@@ -44,12 +45,26 @@ export function crmClient(url, key) {
       }
       return found;
     },
+    logReply: (lead_id) => request('CRM note', `${url}/rest/v1/activities`, { method: 'POST', headers: { ...headers, Prefer: 'return=representation' }, body: JSON.stringify({ type: 'system', subject: 'Automatic reply emailed, asking to schedule a call', lead_id }) }),
     ingest: (p) => request('CRM save', `${url}/rest/v1/rpc/ingest_lead_submission`, { method: 'POST', headers, body: JSON.stringify({ p }) }),
   };
 }
 
+/** The automatic reply to a new lead, for the sheets named in AUTO_REPLY (such as "facebook" or "facebook,website"). Off when empty. */
+export function autoReply({ sheets, apiKey, crm, send = sendWelcomeEmail }) {
+  const on = (sheets ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const unknown = on.filter((s) => !Object.hasOwn(SHEETS, s));
+  if (unknown.length) throw new Error(`AUTO_REPLY has an unknown sheet: ${unknown.join(', ')}`);
+  if (on.length && !apiKey) throw new Error('AUTO_REPLY needs RESEND_API_KEY in supabase/functions/.env');
+  return async (kind, saved, p) => {
+    if (!on.includes(kind) || saved.status !== 'created' || !p.email) return;
+    await send(p.email, { name: saved.name, message: p.message }, { apiKey, key: saved.lead_id });
+    await crm.logReply(saved.lead_id);
+  };
+}
+
 /** Sync one sheet. Logs row numbers and counts only, never contact details. */
-export async function syncSheet({ kind, values, since, crm, dryRun = false, notify = async () => {}, log = console.log }) {
+export async function syncSheet({ kind, values, since, crm, dryRun = false, notify = async () => {}, reply = async () => {}, log = console.log }) {
   const { leads, problems, older } = parseSheet(kind, values, since);
   const done = await crm.syncedKeys(leads.map((l) => l.payload.idempotency_key));
   const fresh = leads.filter((l) => !done.has(l.payload.idempotency_key));
@@ -59,6 +74,7 @@ export async function syncSheet({ kind, values, since, crm, dryRun = false, noti
       const saved = await crm.ingest({ ...payload, phone_display: formatPhone(payload) });
       count[saved.status]++;
       if (saved.status !== 'replayed') await notify(saved, payload).catch((e) => log(`${kind} row ${row}: saved, but the email failed (${String(e.message).slice(0, 10)})`));
+      await reply(kind, saved, payload).catch((e) => log(`${kind} row ${row}: saved, but the automatic reply had a problem (${String(e.message).slice(0, 12)})`));
     } catch (e) {
       count.failed++;
       log(`${kind} row ${row}: ${e.message}`);
@@ -78,10 +94,11 @@ async function main() {
 
   const mail = readEnv('supabase/functions/.env');
   const notify = (saved, p) => sendAdminEmail(
-    buildLeadEmail({ kind: saved.status, lead_id: saved.lead_id, name: saved.name, email: saved.email, phone: p.phone, phone_e164: p.phone_e164, phone_country: p.phone_country, phone_ext: p.phone_ext, business_name: p.business_name, service: p.requested_service, source: p.source, message: p.message }, mail.CRM_URL),
+    buildLeadEmail({ kind: saved.status, lead_id: saved.lead_id, name: saved.name, email: saved.email, phone: p.phone, phone_e164: p.phone_e164, phone_country: p.phone_country, phone_ext: p.phone_ext, business_name: p.business_name, service: p.requested_service, source: p.source, message: p.message }, env.CRM_URL ?? mail.CRM_URL),
     { apiKey: mail.RESEND_API_KEY, from: mail.RESEND_FROM_EMAIL, to: mail.ADMIN_NOTIFICATION_EMAIL },
   );
   const crm = crmClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
+  const reply = autoReply({ sheets: env.AUTO_REPLY, apiKey: mail.RESEND_API_KEY, crm });
   const token = await googleToken(env.GOOGLE_SERVICE_ACCOUNT_FILE);
   const ids = { facebook: env.FACEBOOK_SHEET_ID, website: env.WEBSITE_SHEET_ID };
 
@@ -89,7 +106,7 @@ async function main() {
   for (const kind of Object.keys(SHEETS)) {
     try {
       const { values = [] } = await request(`Reading the ${kind} sheet`, `https://sheets.googleapis.com/v4/spreadsheets/${ids[kind]}/values/${encodeURIComponent(`'${SHEETS[kind].tab}'`)}`, { headers: { Authorization: `Bearer ${token}` } });
-      const count = await syncSheet({ kind, values, since, crm, notify, dryRun: process.argv.includes('--dry-run') });
+      const count = await syncSheet({ kind, values, since, crm, notify, reply, dryRun: process.argv.includes('--dry-run') });
       if (count.failed) process.exitCode = 1;
     } catch (e) {
       console.error(`${kind}: ${e.message}`); // one broken sheet must not stop the other

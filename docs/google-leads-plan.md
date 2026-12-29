@@ -12,9 +12,13 @@ The website also keeps sending its own Resend email.
 
 - `scripts/sync-google-sheets.mjs` reads both sheets through a read-only Google service account, `crm-sheets-reader`.
 - The Windows scheduled task **GekkoCRM Sheet Sync** runs it every 5 minutes while you're signed in to this computer.
-  Docker and the local Supabase must be running. If they aren't, leads wait in the sheets and sync later.
+  It saves to the hosted CRM, so Docker isn't needed. While the computer is off, leads wait in the sheets and sync later.
 - Each row is saved once, using the sheet's own ID. A repeat email updates the existing lead.
 - Rows submitted before `SYNC_SINCE` are ignored.
+- New leads can get an automatic reply asking them to schedule a call. It is off until `AUTO_REPLY` in `.env.sheets.local`
+  names the sheets, such as `AUTO_REPLY=facebook`. It goes out once per new lead, never to repeat leads. Send yourself a
+  sample with `npm run test:email -- --reply=you@example.com`. The wording is in
+  `supabase/functions/_shared/lead-welcome-email.ts`.
 - Sources: Facebook rows are **Facebook / Instagram**. Website rows are **Website**, or **Google Ads** if the row has a
   Google click ID.
 - Don't rename the sheet tabs or the ID, date, name, email or phone columns. The sync stops with an error if it can't
