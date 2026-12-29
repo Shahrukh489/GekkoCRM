@@ -1,6 +1,6 @@
 // Turns Google Sheet rows into payloads for the ingest_lead_submission database function.
-import { normalizePhone } from '../../supabase/functions/_shared/phone.ts';
-import { normalizeUrl } from '../../supabase/functions/_shared/lead-validation.ts';
+import { normalizePhone } from './phone.ts';
+import { normalizeUrl } from './lead-validation.ts';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TOUCH_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'landing_page', 'referrer', 'timestamp'];

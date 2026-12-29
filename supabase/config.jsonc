@@ -503,7 +503,9 @@
     // Public endpoint: authenticates with its own spam/rate-limit/origin checks, not a user JWT.
     "lead-submit": { "verify_jwt": false },
     "admin-invite": { "verify_jwt": true },
-    "lead-notify": { "verify_jwt": true }
+    "lead-notify": { "verify_jwt": true },
+    // Called by the database scheduler with its own secret, not a user session.
+    "sheet-sync": { "verify_jwt": false }
   },
 
   "analytics": {

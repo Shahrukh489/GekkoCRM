@@ -50,6 +50,7 @@ supabase/
   functions/lead-submit/     public website lead endpoint
   functions/admin-invite/    invite team members (admin only)
   functions/lead-notify/     admin email for leads added or imported in the CRM
+  functions/sheet-sync/      Google Sheets leads → CRM every 5 minutes, with automatic replies
   functions/_shared/         validation (unit tested), HTTP helpers, clients
   tests/database/            pgTAP tests: RLS, ingestion, deals, merging
   seed.sql                   DEVELOPMENT-ONLY sample data (local `db reset` only)

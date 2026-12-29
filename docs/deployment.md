@@ -22,6 +22,13 @@
    npx supabase functions deploy lead-submit --no-verify-jwt
    npx supabase functions deploy admin-invite
    npx supabase functions deploy lead-notify
+   npx supabase functions deploy sheet-sync
+   ```
+   `sheet-sync` also needs the secrets listed in [google-leads-plan.md](google-leads-plan.md) and a long random
+   `SHEET_SYNC_SECRET`. Its schedule stays idle until Vault holds the function's address and the same secret:
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/sheet-sync', 'sheet_sync_url');
+   select vault.create_secret('<the same SHEET_SYNC_SECRET>', 'sheet_sync_secret');
    ```
 6. Create the owner (works only while the project has no users):
    ```bash
