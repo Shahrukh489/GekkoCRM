@@ -1,9 +1,15 @@
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, ExternalLink, Pencil, Plus, Sparkles, UserCheck } from 'lucide-react';
+import {
+  AlertTriangle, Archive, ArchiveRestore, ArrowLeft, ChevronRight, ExternalLink, GitMerge, Mail, MessageSquareQuote, MoreHorizontal, Pencil,
+  Phone as PhoneIcon, Plus, Sparkles, UserCheck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DetailRow, ErrorState, Section } from '@/components/common/page';
 import { NativeSelect } from '@/components/common/form';
 import { LeadStatusBadge, TemperatureBadge } from '@/components/common/badges';
@@ -15,28 +21,40 @@ import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { supabase, unwrap } from '@/lib/supabase';
 import { LEAD_SOURCES, LEAD_STATUSES, labelFor } from '@/lib/constants';
-import { formatDateTime, formatMoney, fullName } from '@/lib/format';
+import { formatDateTime, formatMoney, fullName, initials, readableDates, relativeTime } from '@/lib/format';
+import { phoneView } from '@/lib/phone';
 import type { AttributionEvent, Lead, Update } from '@/lib/types';
 import { LeadFormDialog } from './lead-form-dialog';
 import { MergeLeadDialog } from './merge-lead-dialog';
 import { DealFormDialog } from '@/features/pipeline/deal-form-dialog';
 
-function TouchCard({ title, t }: { title: string; t?: AttributionEvent | null }) {
+const TOUCH_FIELDS = ['source', 'medium', 'campaign', 'content', 'term', 'landing_page', 'referrer', 'gclid', 'gbraid', 'wbraid', 'fbclid'] as const;
+const sameTouch = (a: AttributionEvent, b: AttributionEvent) => TOUCH_FIELDS.every((k) => (a[k] ?? '') === (b[k] ?? ''));
+
+function Touch({ title, t }: { title?: string; t: AttributionEvent }) {
   const { timeZone } = useAuth();
-  if (!t) return <div className="rounded-lg border p-3"><p className="text-xs font-medium text-muted-foreground">{title}</p><p className="mt-1 text-sm text-muted-foreground">Not captured</p></div>;
   const ids = [['gclid', t.gclid], ['gbraid', t.gbraid], ['wbraid', t.wbraid], ['fbclid', t.fbclid]].filter(([, v]) => v);
   return (
-    <div className="rounded-lg border p-3 text-sm">
-      <p className="text-xs font-medium text-muted-foreground">{title} · {formatDateTime(t.occurred_at, timeZone)}</p>
-      <dl className="mt-1">
-        <DetailRow label="Source / medium">{[t.source, t.medium].filter(Boolean).join(' / ') || (t.referrer ? 'referral' : 'direct')}</DetailRow>
+    <div>
+      {title && <p className="mb-1 text-xs font-medium text-muted-foreground">{title} · {formatDateTime(t.occurred_at, timeZone)}</p>}
+      <dl>
+        <DetailRow label="Channel">{[t.source, t.medium].filter(Boolean).join(' / ') || (t.referrer ? 'referral' : 'direct')}</DetailRow>
         {t.campaign && <DetailRow label="Campaign">{t.campaign}</DetailRow>}
-        {t.content && <DetailRow label="Content">{t.content}</DetailRow>}
-        {t.term && <DetailRow label="Term">{t.term}</DetailRow>}
+        {t.content && <DetailRow label="Ad content">{t.content}</DetailRow>}
+        {t.term && <DetailRow label="Search term">{t.term}</DetailRow>}
         {t.landing_page && <DetailRow label="Landing page"><span className="break-all">{t.landing_page}</span></DetailRow>}
         {t.referrer && <DetailRow label="Referrer"><span className="break-all">{t.referrer}</span></DetailRow>}
         {ids.map(([k, v]) => <DetailRow key={k} label={k!.toUpperCase()}><code className="break-all text-xs">{v}</code></DetailRow>)}
       </dl>
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <div className="flex min-h-9 items-center text-sm font-medium">{children}</div>
     </div>
   );
 }
@@ -47,6 +65,8 @@ export function LeadDetailPage() {
   const { data: team = [] } = useTeam();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [dialog, setDialog] = useState<'edit' | 'merge' | 'convert' | 'archive' | null>(null);
+  const dialogProps = (name: NonNullable<typeof dialog>) => ({ open: dialog === name, onOpenChange: (o: boolean) => setDialog(o ? name : null) });
 
   const lead = useQuery({
     queryKey: ['lead', id],
@@ -96,6 +116,13 @@ export function LeadDetailPage() {
     Object.fromEntries((related.data?.consent ?? []).slice().reverse().map((c) => [c.consent_type, c])),
   );
 
+  const canEdit = can('sales') && !merged;
+  const callHref = phoneView(l)?.href;
+  const activeTeam = team.filter((t) => t.is_active || t.id === l.owner_id).map((t) => ({ value: t.id, label: t.full_name || t.email }));
+  const missing = [['website', l.website], ['industry', l.industry], ['service', l.requested_service], ['budget', l.budget_range], ['estimated value', l.estimated_value_cents]]
+    .filter(([, v]) => v === null || v === '').map(([k]) => k);
+  const oneTouch = first && last && sameTouch(first, last);
+
   return (
     <>
       <Link to="/leads" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Leads</Link>
@@ -114,122 +141,158 @@ export function LeadDetailPage() {
         </div>
       )}
 
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
+      <div className="mb-6 rounded-xl border bg-card">
+        <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar className="size-12 shrink-0"><AvatarFallback className="bg-primary/10 font-semibold text-primary">{initials(fullName(l))}</AvatarFallback></Avatar>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight">{fullName(l)}</h1>
+                <TemperatureBadge value={l.temperature} score={l.score} />
+                {!canEdit && <LeadStatusBadge value={l.status} />}
+                {archived && <Badge variant="outline">Archived</Badge>}
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[l.business_name, labelFor(LEAD_SOURCES, l.source)].filter(Boolean).join(' · ')}
+                {' · '}<time title={formatDateTime(l.created_at, timeZone)}>Added {relativeTime(l.created_at)}</time>
+              </p>
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">{fullName(l)}</h1>
-            <TemperatureBadge value={l.temperature} score={l.score} />
-            <LeadStatusBadge value={l.status} />
-            {archived && <Badge variant="outline">Archived</Badge>}
+            {callHref && <Button size="sm" asChild><a href={callHref}><PhoneIcon /> Call</a></Button>}
+            {l.email && <Button variant="outline" size="sm" asChild><a href={`mailto:${l.email}`}><Mail /> Email</a></Button>}
+            {canEdit && (
+              <>
+                <DealFormDialog defaults={{ lead_id: l.id, title: `${l.business_name ?? fullName(l)} — ${l.requested_service ?? 'New deal'}`, value_cents: l.estimated_value_cents ?? 0 }}
+                  trigger={<Button variant="outline" size="sm"><Plus /> New deal</Button>} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button variant="outline" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuItem onSelect={() => setDialog('edit')}><Pencil /> Edit details</DropdownMenuItem>
+                    {!l.converted_customer_id && <DropdownMenuItem onSelect={() => setDialog('convert')}><Sparkles /> Convert to customer</DropdownMenuItem>}
+                    <DropdownMenuItem onSelect={() => setDialog('merge')}><GitMerge /> Merge a duplicate</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {archived
+                      ? <DropdownMenuItem onSelect={() => update.mutate({ deleted_at: null }, { onSuccess: () => toast.success('Lead restored') })}><ArchiveRestore /> Restore</DropdownMenuItem>
+                      : <DropdownMenuItem onSelect={() => setDialog('archive')}><Archive /> Archive</DropdownMenuItem>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+            {l.converted_customer_id && <Button variant="outline" size="sm" asChild><Link to={`/customers/${l.converted_customer_id}`}><UserCheck /> View customer</Link></Button>}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {[l.business_name, l.requested_service, `via ${labelFor(LEAD_SOURCES, l.source)}`].filter(Boolean).join(' · ')}
-          </p>
         </div>
-        {can('sales') && !merged && (
-          <div className="flex flex-wrap gap-2">
-            <NativeSelect aria-label="Lead status" options={LEAD_STATUSES} value={l.status} className="w-44"
-              onChange={(e) => update.mutate({ status: e.target.value }, { onSuccess: () => toast.success('Status updated') })} />
-            <LeadFormDialog lead={l} trigger={<Button variant="outline" size="sm"><Pencil /> Edit</Button>} />
-            <DealFormDialog defaults={{ lead_id: l.id, title: `${l.business_name ?? fullName(l)} — ${l.requested_service ?? 'New deal'}`, value_cents: l.estimated_value_cents ?? 0 }}
-              trigger={<Button variant="outline" size="sm"><Plus /> Deal</Button>} />
-            <MergeLeadDialog primary={l} suggestedId={l.possible_duplicate_of} />
-            {l.converted_customer_id ? (
-              <Button variant="outline" size="sm" asChild><Link to={`/customers/${l.converted_customer_id}`}><UserCheck /> Customer</Link></Button>
-            ) : (
-              <ConfirmDialog title="Convert to customer?" actionLabel="Convert"
-                description="Creates a customer record (or links the existing one with this email) and marks the lead as converted. Revenue is only counted once a payment is confirmed."
-                onConfirm={() => convert.mutate()} trigger={<Button variant="outline" size="sm"><Sparkles /> Convert</Button>} />
-            )}
-            {archived ? (
-              <Button variant="outline" size="sm" onClick={() => update.mutate({ deleted_at: null }, { onSuccess: () => toast.success('Lead restored') })}><ArchiveRestore /> Restore</Button>
-            ) : (
-              <ConfirmDialog title="Archive this lead?" actionLabel="Archive"
-                description="The lead is hidden from lists and reports but kept with its full history. You can restore it from the Archived filter."
-                onConfirm={() => update.mutate({ deleted_at: new Date().toISOString() }, { onSuccess: () => { toast.success('Lead archived'); navigate('/leads'); } })}
-                trigger={<Button variant="outline" size="sm"><Archive /> Archive</Button>} />
-            )}
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-4 border-t p-4 sm:px-5 lg:grid-cols-4">
+          <Fact label="Status">
+            {canEdit ? <NativeSelect aria-label="Lead status" options={LEAD_STATUSES} value={l.status} className="w-full max-w-56" disabled={update.isPending}
+              onChange={(e) => update.mutate({ status: e.target.value }, { onSuccess: () => toast.success('Status updated') })} /> : <LeadStatusBadge value={l.status} />}
+          </Fact>
+          <Fact label="Owner">
+            {canEdit ? <NativeSelect aria-label="Owner" placeholder="Unassigned" value={l.owner_id ?? ''} options={activeTeam} className="w-full max-w-56" disabled={update.isPending}
+              onChange={(e) => update.mutate({ owner_id: e.target.value || null }, { onSuccess: () => toast.success('Owner updated') })} />
+              : activeTeam.find((t) => t.value === l.owner_id)?.label ?? 'Unassigned'}
+          </Fact>
+          <Fact label="Next follow-up">{l.follow_up_at ? formatDateTime(l.follow_up_at, timeZone) : <span className="font-normal text-muted-foreground">Not scheduled</span>}</Fact>
+          <Fact label="Last contacted">{l.last_contacted_at ? formatDateTime(l.last_contacted_at, timeZone) : <span className="font-normal text-muted-foreground">Not yet</span>}</Fact>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-        <div className="space-y-6">
-          <Section title="Details">
+      {canEdit && (
+        <>
+          <LeadFormDialog lead={l} {...dialogProps('edit')} />
+          <MergeLeadDialog primary={l} suggestedId={l.possible_duplicate_of} {...dialogProps('merge')} />
+          <ConfirmDialog title="Convert to customer?" actionLabel="Convert" {...dialogProps('convert')}
+            description="Creates a customer record (or links the existing one with this email) and marks the lead as converted. Revenue is only counted once a payment is confirmed."
+            onConfirm={() => convert.mutate()} />
+          <ConfirmDialog title="Archive this lead?" actionLabel="Archive" {...dialogProps('archive')}
+            description="The lead is hidden from lists and reports but kept with its full history. You can restore it from the Archived filter."
+            onConfirm={() => update.mutate({ deleted_at: new Date().toISOString() }, { onSuccess: () => { toast.success('Lead archived'); navigate('/leads'); } })} />
+        </>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+        <div className="min-w-0 space-y-6">
+          {l.message && (
+            <div className="flex gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <div className="min-w-0 text-sm">
+                <h2 className="text-xs font-medium text-muted-foreground">Their message</h2>
+                <p className="mt-0.5 whitespace-pre-wrap break-words font-medium">{readableDates(l.message, timeZone)}</p>
+              </div>
+            </div>
+          )}
+          <Section title="Activity & notes"><Timeline entity={{ lead_id: l.id }} /></Section>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <Section title="Details" actions={canEdit && <Button variant="ghost" size="xs" onClick={() => setDialog('edit')}><Pencil /> Edit</Button>}>
             <dl>
-              <DetailRow label="Email">{l.email ? <a className="hover:underline" href={`mailto:${l.email}`}>{l.email}</a> : '—'}</DetailRow>
-              <DetailRow label="Phone">{l.phone ? <Phone record={l} /> : '—'}</DetailRow>
-              <DetailRow label="Business">{l.business_name}</DetailRow>
-              <DetailRow label="Website">{l.website ? <a className="inline-flex items-center gap-1 hover:underline" href={l.website} target="_blank" rel="noopener noreferrer nofollow">{l.website.replace(/^https?:\/\//, '')}<ExternalLink className="size-3" /></a> : '—'}</DetailRow>
-              <DetailRow label="Industry">{l.industry}</DetailRow>
-              <DetailRow label="Service">{l.requested_service}</DetailRow>
-              <DetailRow label="Budget">{l.budget_range}</DetailRow>
-              <DetailRow label="Est. value">{formatMoney(l.estimated_value_cents)}</DetailRow>
-              <DetailRow label="Owner">
-                {can('sales') ? (
-                  <NativeSelect aria-label="Owner" placeholder="Unassigned" value={l.owner_id ?? ''}
-                    options={team.filter((t) => t.is_active).map((t) => ({ value: t.id, label: t.full_name || t.email }))}
-                    onChange={(e) => update.mutate({ owner_id: e.target.value || null }, { onSuccess: () => toast.success('Owner updated') })} />
-                ) : team.find((t) => t.id === l.owner_id)?.full_name}
-              </DetailRow>
-              <DetailRow label="Follow-up">{formatDateTime(l.follow_up_at, timeZone)}</DetailRow>
-              <DetailRow label="Last contacted">{formatDateTime(l.last_contacted_at, timeZone)}</DetailRow>
+              {l.phone && <DetailRow label="Phone"><Phone record={l} /></DetailRow>}
+              {l.email && <DetailRow label="Email"><a className="break-all hover:underline" href={`mailto:${l.email}`}>{l.email}</a></DetailRow>}
+              {l.business_name && <DetailRow label="Business">{l.business_name}</DetailRow>}
+              {l.website && <DetailRow label="Website"><a className="inline-flex items-center gap-1 break-all hover:underline" href={l.website} target="_blank" rel="noopener noreferrer nofollow">{l.website.replace(/^https?:\/\//, '')}<ExternalLink className="size-3 shrink-0" /></a></DetailRow>}
+              {l.industry && <DetailRow label="Industry">{l.industry}</DetailRow>}
+              {l.requested_service && <DetailRow label="Service">{l.requested_service}</DetailRow>}
+              {l.budget_range && <DetailRow label="Budget">{l.budget_range}</DetailRow>}
+              {l.estimated_value_cents !== null && <DetailRow label="Est. value">{formatMoney(l.estimated_value_cents)}</DetailRow>}
               <DetailRow label="Created">{formatDateTime(l.created_at, timeZone)}</DetailRow>
               {l.tags.length > 0 && <DetailRow label="Tags"><span className="flex flex-wrap gap-1">{l.tags.map((t) => <Badge key={t} variant="secondary">{t}</Badge>)}</span></DetailRow>}
               {Object.entries((l.custom_fields ?? {}) as Record<string, unknown>).map(([k, v]) => <DetailRow key={k} label={k}>{String(v)}</DetailRow>)}
             </dl>
-            {l.message && <div className="mt-3 rounded-md bg-muted/50 p-3 text-sm"><p className="mb-1 text-xs font-medium text-muted-foreground">Their message</p><p className="whitespace-pre-wrap">{l.message}</p></div>}
+            {missing.length > 0 && <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">Not filled in: {missing.join(', ')}</p>}
           </Section>
 
-          <Section title="Attribution">
-            <div className="space-y-3">
-              <TouchCard title="First touch" t={first} />
-              <TouchCard title="Last touch" t={last} />
-            </div>
-          </Section>
-
-          <Section title="Consent">
-            {latestConsent.length === 0 ? <p className="text-sm text-muted-foreground">No consent preferences recorded.</p> : (
-              <ul className="space-y-1 text-sm">
-                {latestConsent.map((c) => (
-                  <li key={c.id} className="flex justify-between">
-                    <span>{c.consent_type.replace(/_/g, ' ')}</span>
-                    <span className={c.granted ? 'text-success' : 'text-muted-foreground'}>{c.granted ? 'Granted' : 'Declined'} · {formatDateTime(c.recorded_at, timeZone, { hour: undefined, minute: undefined })}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Form submissions">
-            {related.data?.subs.length ? (
-              <ul className="divide-y text-sm">
-                {related.data.subs.map((s) => (
-                  <li key={s.id} className="py-2">
-                    <p className="font-medium">{s.form_name ?? 'Website form'} <span className="text-xs font-normal text-muted-foreground">({s.status})</span></p>
-                    <p className="text-xs text-muted-foreground">{formatDateTime(s.created_at, timeZone)}{s.landing_page ? ` · ${s.landing_page}` : ''}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">Created manually or by import.</p>}
-          </Section>
-        </div>
-
-        <div className="space-y-6">
           <Section title="Tasks"><EntityTasks entity={{ lead_id: l.id }} /></Section>
+
           {related.data && related.data.deals.length > 0 && (
             <Section title="Deals">
               <ul className="divide-y text-sm">
                 {related.data.deals.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between py-2">
+                  <li key={d.id} className="py-2 first:pt-0 last:pb-0">
                     <Link to={`/pipeline?deal=${d.id}`} className="font-medium hover:underline">{d.title}</Link>
-                    <span className="text-xs text-muted-foreground">{(d.stage as { name: string } | null)?.name} · {formatMoney(d.value_cents)}{d.mrr_cents ? ` + ${formatMoney(d.mrr_cents)}/mo` : ''}</span>
+                    <p className="text-xs text-muted-foreground">{(d.stage as { name: string } | null)?.name} · {formatMoney(d.value_cents)}{d.mrr_cents ? ` + ${formatMoney(d.mrr_cents)}/mo` : ''}</p>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
-          <Section title="Activity & notes"><Timeline entity={{ lead_id: l.id }} /></Section>
+
+          <Section title="Where they came from">
+            {related.error ? <p className="text-sm text-destructive">Couldn't load this. Refresh to try again.</p>
+              : related.isLoading ? <div className="h-16 animate-pulse rounded bg-muted" />
+              : oneTouch ? <Touch t={last} />
+              : first || last ? <div className="space-y-4">{first && <Touch title="First visit" t={first} />}{last && <Touch title="Latest visit" t={last} />}</div>
+              : <p className="text-sm text-muted-foreground">No campaign details were captured.</p>}
+            {related.data && (
+              <details className="group mt-3 border-t pt-3 text-sm">
+                <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> Form history and consent
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {related.data.subs.length ? (
+                    <ul className="space-y-2">
+                      {related.data.subs.map((s) => (
+                        <li key={s.id}>
+                          <p>{s.form_name ?? 'Website form'} <span className="text-xs text-muted-foreground">({s.status})</span></p>
+                          <p className="break-all text-xs text-muted-foreground">{formatDateTime(s.created_at, timeZone)}{s.landing_page ? ` · ${s.landing_page}` : ''}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="text-muted-foreground">Created manually or by import.</p>}
+                  {latestConsent.length === 0 ? <p className="text-muted-foreground">No consent preferences recorded.</p> : (
+                    <ul className="space-y-1">
+                      {latestConsent.map((c) => (
+                        <li key={c.id} className="flex justify-between gap-2">
+                          <span>{c.consent_type.replace(/_/g, ' ')}</span>
+                          <span className={c.granted ? 'text-success' : 'text-muted-foreground'}>{c.granted ? 'Granted' : 'Declined'} · {formatDateTime(c.recorded_at, timeZone, { hour: undefined, minute: undefined })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            )}
+          </Section>
         </div>
       </div>
     </>

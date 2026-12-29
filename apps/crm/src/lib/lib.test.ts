@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, isoToLocalInput, localInputToIso, parseMoneyToCents, percentChange } from './format';
+import { formatMoney, isoToLocalInput, localInputToIso, parseMoneyToCents, percentChange, readableDates } from './format';
 import { resolveRange } from './date-ranges';
 import { importedPhone, mapHeader, parseLeadCsv, sanitizeCell, toCsv } from './csv';
 import { dealContractValue, positionBetween, weightedValue } from './pipeline';
 import { upsellReasons } from './upsell';
+import { allZones, zoneAbbreviation, zoneLabel } from './time-zones';
 
 describe('money', () => {
   it('formats cents and parses input without float drift', () => {
@@ -24,6 +25,22 @@ describe('money', () => {
 });
 
 describe('time zones', () => {
+  it('names zones the same way all year', () => {
+    expect(zoneAbbreviation('America/Chicago')).toBe('CT');
+    expect(zoneLabel('America/Chicago')).toBe('Central Time (CT)');
+    expect(zoneLabel('UTC')).toBe('UTC');
+    expect(zoneLabel('Asia/Karachi')).toContain('Asia/Karachi');
+    expect(allZones('Asia/Karachi')[0]).toBe('America/Chicago');
+    expect(new Set(allZones('Asia/Karachi')).size).toBe(allZones('Asia/Karachi').length);
+  });
+  it('makes raw timestamps in text readable and leaves other text alone', () => {
+    expect(readableDates('Good time to talk: 2026-12-29T01:00:00+0000', 'America/New_York'))
+      .toMatch(/^Good time to talk: Mon, Dec 28, 2026, 8:00\sPM ET$/);
+    expect(readableDates('Good time to talk: Jun 9, 2026 at 10:15 AM EDT', 'America/Chicago')).toMatch(/^Good time to talk: Tue, Jun 9, 2026, 9:15\sAM CT$/);
+    expect(readableDates('Good time to talk: May 12, 2026 at 11:30 AM CDT', 'America/Chicago')).toMatch(/^Good time to talk: Tue, May 12, 2026, 11:30\sAM CT$/);
+    expect(readableDates('Call me at 10 AM CDT', 'America/Chicago')).toBe('Call me at 10 AM CDT');
+    expect(readableDates('2026-99-99T01:00:00Z', 'America/New_York')).toBe('2026-99-99T01:00:00Z');
+  });
   it('round-trips datetime-local values through UTC', () => {
     const iso = localInputToIso('2026-07-04T09:30', 'America/New_York');
     expect(iso).toBe('2026-07-04T13:30:00.000Z');

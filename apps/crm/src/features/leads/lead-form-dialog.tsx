@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useTeam } from '@/hooks/use-data';
 import { notifyLeadsAdded } from '@/lib/notify';
 import { supabase, unwrap } from '@/lib/supabase';
+import { zoneName } from '@/lib/time-zones';
 import { LEAD_SOURCES, LEAD_STATUSES, TEMPERATURES } from '@/lib/constants';
 import { centsToInput, isoToLocalInput, localInputToIso, parseMoneyToCents } from '@/lib/format';
 import { phoneDraft, phoneFromDraft, phoneView } from '@/lib/phone';
@@ -37,7 +38,7 @@ function initial(lead: Lead | undefined, tz: string, ownerId: string | undefined
     message: lead?.message ?? '',
     source: lead?.source ?? 'manual',
     status: lead?.status ?? 'new',
-    owner_id: lead?.owner_id ?? ownerId ?? '',
+    owner_id: (lead ? lead.owner_id : ownerId) ?? '',
     follow_up_at: isoToLocalInput(lead?.follow_up_at, tz),
     tags: (lead?.tags ?? []).join(', '),
     temperature_override: lead?.temperature_override ?? false,
@@ -148,7 +149,7 @@ export function LeadFormDialog({ lead, trigger, open, onOpenChange }: {
               <NativeSelect id="l-own" placeholder="Unassigned" options={team.filter((t) => t.is_active).map((t) => ({ value: t.id, label: t.full_name || t.email }))}
                 value={f.owner_id} onChange={set('owner_id')} />
             </Field>
-            <Field label={`Follow-up (${timeZone})`} htmlFor="l-fu"><Input id="l-fu" type="datetime-local" value={f.follow_up_at} onChange={set('follow_up_at')} /></Field>
+            <Field label={`Follow-up (${zoneName(timeZone)})`} htmlFor="l-fu"><Input id="l-fu" type="datetime-local" value={f.follow_up_at} onChange={set('follow_up_at')} /></Field>
           </div>
           <Field label="Tags" htmlFor="l-tags" hint="Comma separated"><Input id="l-tags" value={f.tags} onChange={set('tags')} /></Field>
           <Field label="Message / notes from lead" htmlFor="l-msg"><Textarea id="l-msg" value={f.message} onChange={set('message')} /></Field>

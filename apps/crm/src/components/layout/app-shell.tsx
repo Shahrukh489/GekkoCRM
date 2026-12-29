@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { NAV } from './nav';
 import { GlobalSearch } from './global-search';
 import { NotificationCenter } from './notification-center';
+import { TimeZoneMenu } from './time-zone-menu';
 
 function SidebarNav({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   return (
@@ -104,6 +105,7 @@ export function AppShell() {
             <Menu />
           </Button>
           <div className="min-w-0 flex-1"><GlobalSearch /></div>
+          <TimeZoneMenu />
           <Button variant="ghost" size="icon" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
             {theme === 'dark' ? <Sun /> : <Moon />}
           </Button>

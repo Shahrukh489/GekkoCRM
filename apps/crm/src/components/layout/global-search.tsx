@@ -64,7 +64,7 @@ export function GlobalSearch() {
     <>
       <Button variant="outline" className="h-9 w-full justify-start gap-2 text-muted-foreground sm:w-72" onClick={() => setOpen(true)}>
         <Search className="size-4" />
-        <span className="flex-1 text-left text-sm font-normal">Search leads, customers, deals…</span>
+        <span className="min-w-0 flex-1 truncate text-left text-sm font-normal">Search leads, customers, deals…</span>
         <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] sm:inline">Ctrl K</kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false} title="Search" description="Search the CRM">

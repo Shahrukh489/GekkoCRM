@@ -47,6 +47,18 @@ export function formatDateTime(iso: string | null | undefined, timeZone: string,
   }).format(new Date(iso));
 }
 
+/**
+ * Rewrite timestamps inside free text in the user's time zone. Facebook forms send either
+ * "2026-12-29T01:00:00+0000" or "Jun 9, 2026 at 10:15 AM EDT".
+ */
+export function readableDates(text: string, timeZone: string): string {
+  const show = (raw: string, parseable: string) => (Number.isNaN(Date.parse(parseable)) ? raw
+    : formatDateTime(new Date(parseable).toISOString(), timeZone, { weekday: 'short', timeZoneName: 'shortGeneric' }));
+  return text
+    .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})/g, (raw) => show(raw, raw.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')))
+    .replace(/\b[A-Z][a-z]{2} \d{1,2}, \d{4} at \d{1,2}:\d{2}\s[AP]M\s[ECMP][SD]T\b/g, (raw) => show(raw, raw.replace(' at ', ' ').replace(/\s/g, ' ')));
+}
+
 export function formatDate(iso: string | null | undefined, timeZone: string): string {
   if (!iso) return '—';
   // Plain dates (YYYY-MM-DD) have no zone; render them as-is.
