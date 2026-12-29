@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase, unwrap } from '@/lib/supabase';
-import { titleOrDefault } from '@/lib/calendar';
+import { titleOrDefault, type Timed } from '@/lib/calendar';
 import { fullName } from '@/lib/format';
 import type { Row, Update } from '@/lib/types';
 
@@ -18,6 +18,17 @@ export type Appointment = Row<'appointments'> & {
 export const appointmentName = (a: Appointment) => a.customer?.name ?? (a.lead ? fullName(a.lead) : 'Unnamed');
 
 export const appointmentTitle = (a: Appointment) => titleOrDefault(a.title, a.type, appointmentName(a));
+
+/** Canceled meetings and no-shows do not take up anyone's time. */
+export const isInactive = (status: string) => status === 'canceled' || status === 'no_show';
+
+/** Other appointments the person has at that time. */
+export async function findConflicts(assigneeId: string, at: Timed, exceptId?: string): Promise<Appointment[]> {
+  let q = supabase.from('appointments').select(APPOINTMENT_SELECT).eq('assignee_id', assigneeId)
+    .not('status', 'in', '(canceled,no_show)').lt('starts_at', at.ends_at).gt('ends_at', at.starts_at).order('starts_at').limit(5);
+  if (exceptId) q = q.neq('id', exceptId);
+  return unwrap(await q) as unknown as Appointment[];
+}
 
 export function useRefreshAppointments() {
   const qc = useQueryClient();

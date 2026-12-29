@@ -117,6 +117,15 @@
 .crm-calendar .fc-day-today .fc-daygrid-day-number { font-weight: 700; color: var(--primary); }
 .crm-calendar .fc-daygrid-more-link { font-size: 0.75rem; color: var(--muted-foreground); }
 .crm-calendar .fc-event { cursor: pointer; }
+.crm-calendar .fc { --fc-now-indicator-color: var(--destructive); }
+/* Rows are 15 minutes, the same as a drag step (FullCalendar rounds drags wrongly when they differ), but lines show only every 30. */
+.crm-calendar .fc .fc-timegrid-slot { height: 1.125rem; line-height: 1; }
+.crm-calendar .fc .fc-timegrid-slot:empty::before { content: none; }
+.crm-calendar .fc .fc-timegrid-slot-minor { border-top-style: dotted; }
+.crm-calendar .fc .fc-timegrid-slot:is([data-time$=':15:00'], [data-time$=':45:00']) { border-top-color: transparent; }
+.crm-calendar .fc-timegrid-slot-label-cushion { padding: 0 0.5rem; font-size: 0.6875rem; color: var(--muted-foreground); }
+.crm-calendar .fc-timegrid-event { background: var(--card); border: 0; box-shadow: none; }
+.crm-calendar .fc-timegrid-event .fc-event-main { padding: 0; }
 @media (max-width: 767px) {
   .crm-calendar .fc-daygrid-day-top { justify-content: center; }
   .crm-calendar .fc-daygrid-day-number { padding: 0.125rem; }

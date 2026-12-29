@@ -1,38 +1,56 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, CalendarClock, CalendarPlus, Check, Pencil, UserX } from 'lucide-react';
+import { Ban, CalendarPlus, Check, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ConfirmDialog } from '@/components/common/confirm-dialog';
-import { NativeSelect } from '@/components/common/form';
-import { DetailRow } from '@/components/common/page';
-import { Phone } from '@/components/common/phone';
 import type { EntityLink } from '@/components/crm/entity-picker';
-import { APPOINTMENT_SELECT, appointmentName, appointmentTitle, useUpdateAppointment, type Appointment } from '@/hooks/use-appointments';
+import { APPOINTMENT_SELECT, appointmentName, appointmentTitle, type Appointment } from '@/hooks/use-appointments';
 import { useAuth } from '@/hooks/use-auth';
-import { useTeam } from '@/hooks/use-data';
-import { customerTime, rangeLabel, timeLabel } from '@/lib/calendar';
+import { rangeLabel, timeLabel } from '@/lib/calendar';
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, labelFor } from '@/lib/constants';
-import { phoneView } from '@/lib/phone';
 import { supabase, unwrap } from '@/lib/supabase';
-import { zoneName } from '@/lib/time-zones';
 import { cn } from '@/lib/utils';
+import { AppointmentDetails } from './appointment-details';
 import { AppointmentFormDialog } from './appointment-form-dialog';
 
 const STATUS_ICON = { completed: Check, canceled: Ban, no_show: UserX } as const;
 
-/** One appointment on the calendar: color shows the type; outline, strikethrough and icon show the status. */
-function AppointmentChip({ a }: { a: Appointment }) {
+function StatusIcon({ status }: { status: string }) {
+  const Icon = STATUS_ICON[status as keyof typeof STATUS_ICON];
+  return Icon ? <Icon className="size-3 shrink-0" aria-hidden /> : null;
+}
+
+/** Color shows the type; outline and strikethrough show the status. */
+const look = (a: Appointment) => cn('rounded border', APPOINTMENT_TYPES.find((t) => t.value === a.type)?.color,
+  a.status === 'requested' && 'border-dashed border-current', a.status === 'canceled' && 'opacity-70');
+
+const Spoken = ({ a }: { a: Appointment }) => <span className="sr-only">, {labelFor(APPOINTMENT_TYPES, a.type)}, {labelFor(APPOINTMENT_STATUSES, a.status)}</span>;
+
+/** One line: the title, with the start time in its own area on the right. */
+export function AppointmentChip({ a }: { a: Appointment }) {
   const { timeZone } = useAuth();
-  const Icon = STATUS_ICON[a.status as keyof typeof STATUS_ICON];
   return (
-    <span className={cn('flex w-full min-w-0 items-center gap-1 rounded border px-1.5 py-0.5 text-xs', APPOINTMENT_TYPES.find((t) => t.value === a.type)?.color,
-      a.status === 'requested' && 'border-dashed border-current', a.status === 'canceled' && 'line-through opacity-70')}>
-      {Icon && <Icon className="size-3 shrink-0" aria-hidden />}
-      <span className="truncate">{timeLabel(a.starts_at, timeZone)} {appointmentTitle(a)}</span>
-      <span className="sr-only">, {labelFor(APPOINTMENT_TYPES, a.type)}, {labelFor(APPOINTMENT_STATUSES, a.status)}</span>
+    <span className={cn('flex w-full min-w-0 items-center gap-1 px-1.5 py-0.5 text-xs', look(a))}>
+      <StatusIcon status={a.status} />
+      <span data-slot="title" className={cn('min-w-0 flex-1 truncate', a.status === 'canceled' && 'line-through')}>{appointmentTitle(a)}</span>
+      <span data-slot="time" className="shrink-0 text-[10px] tabular-nums opacity-70">{timeLabel(a.starts_at, timeZone)}</span>
+      <Spoken a={a} />
+    </span>
+  );
+}
+
+/** A block in the day and week views. Its position shows the time, so the time is only spoken, not shown. */
+export function AppointmentBlock({ a }: { a: Appointment }) {
+  const { timeZone } = useAuth();
+  return (
+    <span className={cn('flex h-full w-full min-w-0 flex-col overflow-hidden px-1.5 py-0.5 text-xs leading-tight', look(a))}>
+      <span className="flex min-w-0 shrink-0 items-center gap-1">
+        <StatusIcon status={a.status} />
+        <span data-slot="title" className={cn('truncate font-semibold', a.status === 'canceled' && 'line-through')}>{appointmentTitle(a)}</span>
+      </span>
+      <span className="truncate text-[11px] opacity-80">{appointmentName(a)}</span>
+      <span className="sr-only">, {rangeLabel(a, timeZone)}</span>
+      <Spoken a={a} />
     </span>
   );
 }
@@ -53,19 +71,23 @@ function AppointmentTooltip({ a, children }: { a: Appointment; children: ReactNo
   );
 }
 
-/** A chip in the month grid. Its click reaches the calendar, which opens the details. */
-export function AppointmentEvent({ a }: { a: Appointment }) {
-  return <AppointmentTooltip a={a}><button type="button" className="block w-full min-w-0 text-left"><AppointmentChip a={a} /></button></AppointmentTooltip>;
+/** An appointment inside the calendar grid. Its click reaches the calendar, which opens the details. */
+export function AppointmentEvent({ a, block }: { a: Appointment; block?: boolean }) {
+  return (
+    <AppointmentTooltip a={a}>
+      <button type="button" data-appointment={a.id} className="block h-full w-full min-w-0 text-left">{block ? <AppointmentBlock a={a} /> : <AppointmentChip a={a} />}</button>
+    </AppointmentTooltip>
+  );
 }
 
-export function AppointmentList({ items, onOpen }: { items: Appointment[]; onOpen: (a: Appointment) => void }) {
+export function AppointmentList({ items, onOpen }: { items: Appointment[]; onOpen: (a: Appointment, el: HTMLElement) => void }) {
   const { timeZone } = useAuth();
   return (
     <ul className="divide-y">
       {items.map((a) => (
         <li key={a.id}>
           <AppointmentTooltip a={a}>
-            <button className="flex w-full flex-col gap-1 py-2.5 text-left hover:bg-accent/40" onClick={() => onOpen(a)}>
+            <button data-appointment={a.id} className="flex w-full flex-col gap-1 py-2.5 text-left hover:bg-accent/40" onClick={(e) => onOpen(a, e.currentTarget)}>
               <AppointmentChip a={a} />
               <span className="text-xs text-muted-foreground">{appointmentName(a)} · {rangeLabel(a, timeZone)} · {labelFor(APPOINTMENT_TYPES, a.type)} · {labelFor(APPOINTMENT_STATUSES, a.status)}</span>
             </button>
@@ -76,74 +98,11 @@ export function AppointmentList({ items, onOpen }: { items: Appointment[]; onOpe
   );
 }
 
-function Location({ value }: { value: string }) {
-  if (/^https?:\/\/\S+$/i.test(value)) return <a className="break-all hover:underline" href={value} target="_blank" rel="noopener noreferrer nofollow">{value}</a>;
-  return phoneView({ phone: value })?.href ? <Phone record={{ phone: value }} /> : <>{value}</>;
-}
-
-/** Details of one appointment, with editing for sales and above. */
-export function AppointmentDialog({ appointment: a, onClose }: { appointment: Appointment | null; onClose: () => void }) {
-  const { can, timeZone } = useAuth();
-  const { data: team = [] } = useTeam();
-  const update = useUpdateAppointment();
-  const [editing, setEditing] = useState<'edit' | 'reschedule' | null>(null);
-  if (!a) return null;
-  const contact = a.customer ?? a.lead;
-  const theirs = customerTime(a, timeZone);
-  const setStatus = (status: string) => update.mutate({ id: a.id, patch: { status }, done: `Marked ${labelFor(APPOINTMENT_STATUSES, status).toLowerCase()}` });
-
-  if (editing) {
-    return <AppointmentFormDialog appointment={a} reschedule={editing === 'reschedule'} open onOpenChange={(o) => { if (!o) setEditing(null); }} />;
-  }
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className={cn('break-words pr-6', a.status === 'canceled' && 'line-through')}>{appointmentTitle(a)}</DialogTitle>
-          <DialogDescription>{rangeLabel(a, timeZone)} ({zoneName(timeZone)})</DialogDescription>
-        </DialogHeader>
-        <dl>
-          {theirs && <DetailRow label="Customer's time">{theirs} ({zoneName(a.customer_timezone!)})</DetailRow>}
-          <DetailRow label="Name">{appointmentName(a)}</DetailRow>
-          <DetailRow label="Phone">{contact?.phone ? <Phone record={contact} /> : '—'}</DetailRow>
-          <DetailRow label="Email">{contact?.email ? <a className="break-all hover:underline" href={`mailto:${contact.email}`}>{contact.email}</a> : '—'}</DetailRow>
-          <DetailRow label="Type">{labelFor(APPOINTMENT_TYPES, a.type)}</DetailRow>
-          <DetailRow label="Status">
-            {can('sales') ? <NativeSelect aria-label="Appointment status" options={APPOINTMENT_STATUSES} value={a.status} disabled={update.isPending} onChange={(e) => setStatus(e.target.value)} />
-              : labelFor(APPOINTMENT_STATUSES, a.status)}
-          </DetailRow>
-          <DetailRow label="Assigned to">{a.assignee_id ? team.find((t) => t.id === a.assignee_id)?.full_name || 'Team member' : 'Unassigned'}</DetailRow>
-          {a.location && <DetailRow label="Where"><Location value={a.location} /></DetailRow>}
-          {a.deal && <DetailRow label="Deal"><Link className="hover:underline" to={`/pipeline?deal=${a.deal.id}`}>{a.deal.title}</Link></DetailRow>}
-          {a.notes && <DetailRow label="Notes"><span className="whitespace-pre-wrap">{a.notes}</span></DetailRow>}
-          <DetailRow label="Record">
-            <span className="flex flex-wrap gap-x-3">
-              {a.customer && <Link className="font-medium underline" to={`/customers/${a.customer.id}`}>Open customer</Link>}
-              {a.lead && <Link className="font-medium underline" to={`/leads/${a.lead.id}`}>Open lead</Link>}
-            </span>
-          </DetailRow>
-        </dl>
-        {can('sales') && (
-          <DialogFooter>
-            {a.status !== 'canceled' && (
-              <ConfirmDialog title="Cancel this appointment?" description="It stays in the CRM, marked as canceled. The customer is not notified." actionLabel="Cancel appointment" destructive
-                onConfirm={() => update.mutate({ id: a.id, patch: { status: 'canceled' }, done: 'Appointment canceled' })}
-                trigger={<Button variant="ghost" className="text-destructive sm:mr-auto"><Ban /> Cancel appointment</Button>} />
-            )}
-            <Button variant="outline" onClick={() => setEditing('reschedule')}><CalendarClock /> Reschedule</Button>
-            <Button onClick={() => setEditing('edit')}><Pencil /> Edit</Button>
-          </DialogFooter>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Appointments section for a lead or customer page. */
 export function EntityAppointments({ link, readOnly }: { link: NonNullable<EntityLink>; readOnly?: boolean }) {
   const { can } = useAuth();
   const [creating, setCreating] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<{ id: string; el: HTMLElement } | null>(null);
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['appointments', link.kind, link.id],
     queryFn: async () => unwrap(await supabase.from('appointments').select(APPOINTMENT_SELECT)
@@ -155,9 +114,9 @@ export function EntityAppointments({ link, readOnly }: { link: NonNullable<Entit
       {isLoading ? <div className="h-10 animate-pulse rounded bg-muted" />
         : error ? <p className="py-2 text-sm text-destructive">Couldn't load appointments. Refresh to try again.</p>
         : data.length === 0 ? <p className="py-2 text-sm text-muted-foreground">No appointments.</p>
-        : <AppointmentList items={data} onOpen={(a) => setOpenId(a.id)} />}
+        : <AppointmentList items={data} onOpen={(a, el) => setOpened({ id: a.id, el })} />}
       <AppointmentFormDialog defaults={{ link }} open={creating} onOpenChange={setCreating} />
-      <AppointmentDialog appointment={data.find((a) => a.id === openId) ?? null} onClose={() => setOpenId(null)} />
+      <AppointmentDetails key={opened?.id} appointment={data.find((a) => a.id === opened?.id) ?? null} anchor={opened?.el} onClose={() => setOpened(null)} />
     </div>
   );
 }
