@@ -11,12 +11,12 @@
    npx supabase db push            # applies supabase/migrations only
    ```
 3. Under Auth → Providers, keep **Email signups disabled** (the CRM is invite-only). Set Site URL to
-   `https://crm.<domain>` and add `https://crm.<domain>/auth/set-password` to the redirect URLs.
+   `https://crm.gekko-ai.com` and add `https://crm.gekko-ai.com/auth/set-password` to the redirect URLs.
 4. Under Auth → SMTP, connect Resend (or another SMTP provider) so invite and reset emails come from your domain.
 5. Set Edge Function secrets and deploy the functions:
    ```bash
-   npx supabase secrets set LEAD_ALLOWED_ORIGINS="https://geckoai.com,https://www.geckoai.com" \
-     IP_HASH_SALT="$(openssl rand -hex 32)" CRM_URL="https://crm.<domain>" LEAD_GLOBAL_HOURLY_LIMIT=500
+   npx supabase secrets set LEAD_ALLOWED_ORIGINS="https://gekko-ai.com,https://www.gekko-ai.com" \
+     IP_HASH_SALT="$(openssl rand -hex 32)" CRM_URL="https://crm.gekko-ai.com" LEAD_GLOBAL_HOURLY_LIMIT=500
    # optional admin email on new leads:
    npx supabase secrets set RESEND_API_KEY=... RESEND_FROM_EMAIL="CRM <crm@<domain>>" ADMIN_NOTIFICATION_EMAIL=you@<domain>
    npx supabase functions deploy lead-submit --no-verify-jwt
@@ -25,21 +25,35 @@
    ```
 6. Create the owner (works only while the project has no users):
    ```bash
-   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<secret> CRM_URL=https://crm.<domain> \
+   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<secret> CRM_URL=https://crm.gekko-ai.com \
      node scripts/create-owner.mjs you@<domain>
    ```
    Keep the service-role key out of the repository and shell history. Use it only for this step.
 
-## 2. CRM frontend (static hosting)
+## 2. CRM frontend (Azure Static Web Apps)
 
-Build with `npm run build`. Deploy `apps/crm/dist` to Vercel, Netlify or Cloudflare Pages on `crm.<domain>`.
+1. Create a Static Web App on the **Free** plan with deployment source **Other**, so Azure doesn't add its own workflow.
+2. In GitHub, under Settings → Secrets and variables → Actions, add:
 
-- Environment: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (public values only).
-- SPA fallback: route all paths to `index.html`.
-- Recommended headers: `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Content-Security-Policy: default-src 'self'; connect-src 'self' https://<ref>.supabase.co wss://<ref>.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'`.
-  `'unsafe-inline'` covers the small theme script in `index.html`.
-- `gecko-leads.js` is served from the same host. Website pages load it cross-origin, which is fine for scripts.
+   | Kind | Name | Value |
+   |---|---|---|
+   | Variable | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | Variable | `VITE_SUPABASE_PUBLISHABLE_KEY` | The `sb_publishable_…` key. Never a secret key |
+   | Secret | `AZURE_STATIC_WEB_APPS_API_TOKEN` | Static Web App → Manage deployment token |
+
+3. Run **Actions → Deploy CRM → Run workflow**. The button appears once `.github/workflows/deploy-crm.yml` is on the
+   default branch. It runs all app checks before publishing.
+4. At the DNS host, add a `CNAME` record from `crm` to the app's `….azurestaticapps.net` address. Then add
+   `crm.gekko-ai.com` under Custom domains. The certificate is free and automatic.
+
+Page routing, caching and security headers are in `apps/crm/public/staticwebapp.config.json`. The content security
+policy allows only `*.supabase.co`, so update it if Supabase ever gets a custom domain.
+
+### Free plans: testing only
+
+- **Supabase Free** has no automatic backups and pauses after a week without activity. Use test data, and move to Pro
+  before bringing in real leads.
+- **Azure Static Web Apps Free** is meant for personal projects and has no SLA. Move to Standard for daily business use.
 
 ## 3. Release checklist
 

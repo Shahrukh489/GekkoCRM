@@ -66,7 +66,7 @@ if (result.ok) showThankYou(); else showErrors(result.fields);
 ## Allowed origins
 
 Set the `LEAD_ALLOWED_ORIGINS` secret to the site's origins, for example
-`https://geckoai.com,https://www.geckoai.com` (or `*.geckoai.com`). Requests from other origins get a 403.
+`https://gekko-ai.com,https://www.gekko-ai.com` (or `*.gekko-ai.com`). Requests from other origins get a 403.
 
 ## What happens on submit
 
